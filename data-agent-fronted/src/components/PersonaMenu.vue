@@ -96,7 +96,7 @@ svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width:
   border-radius: 999px; padding: 4px 10px 4px 4px; cursor: pointer; max-width: 420px; }
 .trigger:hover { background: var(--hover); }
 .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 650;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; flex: none; }
+  background: var(--accent-soft); color: var(--accent-text); flex: none; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
 .avatar.sm { width: 30px; height: 30px; }
 .who { display: flex; flex-direction: column; text-align: left; line-height: 1.2; min-width: 0; }
 .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -104,7 +104,7 @@ svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width:
 .scope { font-size: 11px; background: var(--warn-soft); color: var(--warn); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 
 .menu { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-height: 70vh; overflow-y: auto; z-index: 30;
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow); padding: 8px; }
+  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow); padding: 8px; }
 .menu-title { font-size: 12px; color: var(--muted); padding: 6px 8px 8px; }
 .item { width: 100%; display: flex; align-items: flex-start; gap: 10px; border: 0; background: none; text-align: left;
   padding: 9px 8px; border-radius: 10px; cursor: pointer; }

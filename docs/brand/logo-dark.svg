@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 120" width="440" height="120" role="img" aria-label="智能问数 AskData">
+  <title>智能问数 AskData</title>
+  
+  <g transform="translate(16 16)">
+    <rect width="88" height="88" rx="22.9" fill="#161b22"/>
+    <rect x=".75" y=".75" width="86.5" height="86.5" rx="22.1" fill="none" stroke="#343c48" stroke-width="1.5"/>
+    <g transform="translate(11.44 11.44) scale(1.3567)">
+      <path d="M12 9.5V36.5H39" fill="none" stroke="#aeb4bd" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="17,30 23,23.5 28,27 36.5,15.5" fill="none" stroke="#3b9bb3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="36.5" cy="15.5" r="3.4" fill="#3b9bb3"/>
+    </g>
+  </g>
+  <text x="124" y="62" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="2" fill="#e6e8eb">智能问数</text>
+  <rect x="126" y="76" width="22" height="2.5" rx="1.25" fill="#3b9bb3"/>
+  <text x="156" y="88" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="17" font-weight="600" letter-spacing="3.2" fill="#aeb4bd">Ask<tspan fill="#3b9bb3">Data</tspan></text>
+</svg>

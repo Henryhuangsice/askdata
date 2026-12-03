@@ -195,16 +195,17 @@ defineExpose({ focus: () => ta.value?.focus(), set: (v) => { text.value = v; nex
 .composer-wrap { position: relative; }
 .composer-box { position: relative; border-radius: 22px; }
 .inner { position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--border-strong);
+  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
   border-radius: 22px; padding: 14px 14px 10px 18px; box-shadow: var(--shadow); transition: border-color .3s; }
-.composer-box:focus-within .inner { border-color: var(--muted); }
+.composer-box:focus-within .inner { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: var(--shadow), 0 0 0 3px var(--accent-soft); }
 .busy .inner { border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); }
 
 /* The running light: a conic gradient whose angle animates, masked to a ring so only the border shows. */
 .glow { position: absolute; inset: -2px; border-radius: 24px; padding: 2px; z-index: 2; pointer-events: none;
   opacity: 0; transition: opacity .4s;
-  background: conic-gradient(from var(--glow-angle), transparent 0deg, transparent 150deg,
-    color-mix(in srgb, var(--accent) 40%, transparent) 220deg, var(--accent) 285deg, var(--accent-2) 330deg,
-    #ffffff 352deg, transparent 360deg);
+  background: conic-gradient(from var(--glow-angle), transparent 0deg, transparent 140deg,
+    color-mix(in srgb, var(--accent) 35%, transparent) 230deg, var(--accent) 320deg,
+    color-mix(in srgb, var(--accent) 50%, #fff) 352deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude; }
 .glow.blur { z-index: 0; inset: -6px; border-radius: 28px; padding: 7px; filter: blur(14px); }
@@ -223,13 +224,14 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .tool:disabled { opacity: .4; cursor: default; }
 .hint { flex: 1; text-align: right; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .send { width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
-  background: var(--text); color: var(--bg); flex: none; transition: opacity .2s; }
+  background: var(--accent); color: var(--on-accent); flex: none; transition: opacity .2s, filter .15s; }
+.send:not(:disabled):hover { filter: brightness(1.1); }
 .send svg { width: 18px; height: 18px; stroke-width: 2.2; }
 .send:disabled { opacity: .3; cursor: default; }
 .send.stop { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); }
 .send.stop svg { fill: currentColor; stroke: none; width: 14px; height: 14px; }
 
-.popup { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 25; background: var(--surface);
+.popup { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 25; background: var(--surface-solid);
   border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; }
 .popup-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); padding: 4px 8px 6px; }
 .hint-item { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left;

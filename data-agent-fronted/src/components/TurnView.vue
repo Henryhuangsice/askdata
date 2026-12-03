@@ -282,7 +282,7 @@ async function escalate() {
 <style scoped>
 .turn { margin-bottom: 36px; }
 .user-row { display: flex; justify-content: flex-end; margin-bottom: 14px; }
-.user-bubble { background: var(--surface-2); color: var(--text); padding: 10px 16px; border-radius: 18px; max-width: 78%;
+.user-bubble { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 10px 16px; border-radius: 18px; max-width: 78%;
   white-space: pre-wrap; line-height: 1.55; font-size: 15px; }
 .edited-tag { margin-left: 8px; font-size: 11px; background: var(--accent-soft); color: var(--accent-text); border-radius: 4px; padding: 1px 6px; }
 .assistant { display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; }
@@ -338,7 +338,8 @@ svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width:
 .interp-label { background: var(--ok-soft); color: var(--ok); border-radius: 4px; padding: 1px 6px; font-size: 11.5px; flex: none; }
 .interp-text { flex: 1; min-width: 200px; }
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
 .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 12px; }
 .card-head .csv { margin-left: auto; font-size: 12px; }
 .tabs { display: flex; background: var(--surface-2); border-radius: 8px; padding: 2px; }

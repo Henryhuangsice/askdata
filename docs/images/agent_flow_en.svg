@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 760" width="1040" height="760"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs><rect width="1040" height="760" fill="#fff"/><rect x="410.0" y="16" width="120" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="30" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Question</text>
+<path d="M470,44 L470,74" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="318.0" y="74" width="304" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="88" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Understand: intent · rewrite · keywords</text>
+<path d="M622,88 L818,88" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="632" y="74" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" dominant-baseline="central">chitchat / clarify / off-topic</text>
+<rect x="825.0" y="74" width="110" height="28" rx="3" fill="#9ea3a8"/>
+<text x="880" y="88" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Direct reply</text>
+<path d="M410,30 L110,30 L110,186" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="250" y="18" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="central">edited plan / follow-up chip</text>
+<rect x="45.0" y="186" width="130" height="28" rx="3" fill="#9ea3a8"/>
+<text x="110" y="200" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Use given plan</text>
+<path d="M110,214 L110,452 L365,452" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="118" y="330" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" dominant-baseline="central">skips planning</text>
+<path d="M470,102 L470,120" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M250,120 L700,120" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M250,120 L250,142" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="184.0" y="142" width="132" height="28" rx="3" fill="#9ea3a8"/>
+<text x="250" y="156" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Retrieve schema</text>
+<path d="M250,170 L250,190" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M400,120 L400,142" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="330.5" y="142" width="139" height="28" rx="3" fill="#9ea3a8"/>
+<text x="400" y="156" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Retrieve metrics</text>
+<path d="M400,170 L400,190" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M550,120 L550,142" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="484.0" y="142" width="132" height="28" rx="3" fill="#9ea3a8"/>
+<text x="550" y="156" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Retrieve values</text>
+<path d="M550,170 L550,190" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M700,120 L700,142" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="627.0" y="142" width="146" height="28" rx="3" fill="#9ea3a8"/>
+<text x="700" y="156" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Retrieve examples</text>
+<path d="M700,170 L700,190" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M250,190 L700,190" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M470,190 L470,210" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="355.0" y="210" width="230" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="224" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Merge (RRF fusion)</text>
+<text x="598" y="224" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#57606a" text-anchor="start" dominant-baseline="central">ES + Qdrant + lexical</text>
+<path d="M470,238 L470,262" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="274.5" y="262" width="391" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="276" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Build context: tables · metrics · values · examples</text>
+<path d="M470,290 L470,314" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="256.5" y="314" width="427" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="328" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Plan semantic query (extra samples in high-risk domains)</text>
+<path d="M470,342 L470,372" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M470,372 L930,372" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M470,372 L470,438" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="462" y="404" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="end" dominant-baseline="central">semantic query</text>
+<path d="M720,372 L720,438" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="728" y="404" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" dominant-baseline="central">not expressible as metrics</text>
+<path d="M930,372 L930,438" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="938" y="404" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" dominant-baseline="central">attribution</text>
+<rect x="365.0" y="438" width="210" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="452" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Repair + compile</text>
+<rect x="645.0" y="438" width="150" height="28" rx="3" fill="#9ea3a8"/>
+<text x="720" y="452" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">LLM writes SQL</text>
+<rect x="878.5" y="438" width="103" height="28" rx="3" fill="#9ea3a8"/>
+<text x="930" y="452" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Attribution</text>
+<path d="M575,446 L645,446" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="610" y="434" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="central">compile error</text>
+<path d="M470,466 L470,500" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M720,466 L720,482 L590,482 L590,500" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="290.0" y="500" width="360" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="514" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">SQL gateway: read-only · allow-list · RLS</text>
+<rect x="755.0" y="500" width="110" height="28" rx="3" fill="#9ea3a8"/>
+<text x="810" y="514" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Fix SQL</text>
+<path d="M650,508 L755,508" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="700" y="496" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="central">error</text>
+<path d="M755,520 L650,520" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="700" y="534" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="central">re-check</text>
+<text x="810" y="486" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="11.5" font-weight="400" fill="#57606a" text-anchor="middle" dominant-baseline="central">at most 2 tries, then report</text>
+<path d="M470,528 L470,562" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="462" y="545" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="end" dominant-baseline="central">ok</text>
+<rect x="310.0" y="562" width="320" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="576" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Execute (read-only · timeout · LIMIT)</text>
+<path d="M630,576 L810,576 L810,528" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="720" y="564" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="central">error</text>
+<path d="M470,590 L470,622" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="400.5" y="622" width="139" height="28" rx="3" fill="#9ea3a8"/>
+<text x="470" y="636" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Confidence check</text>
+<path d="M470,650 L470,666" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M200,666 L580,666" fill="none" stroke="#1f2328" stroke-width="1.4"/>
+<path d="M200,666 L200,704" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M580,666 L580,704" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="208" y="686" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" dominant-baseline="central">low</text>
+<text x="588" y="686" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" dominant-baseline="central">high / medium</text>
+<rect x="58.5" y="704" width="283" height="28" rx="3" fill="#9ea3a8"/>
+<text x="200" y="718" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">No numbers: options + analyst ticket</text>
+<rect x="430.0" y="704" width="300" height="28" rx="3" fill="#9ea3a8"/>
+<text x="580" y="718" font-family="'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="500" fill="#fff" text-anchor="middle" dominant-baseline="central">Answer: streamed text · chart · plan</text>
+<path d="M930,466 L930,718 L730,718" fill="none" stroke="#1f2328" stroke-width="1.4" marker-end="url(#arrow)"/></svg>

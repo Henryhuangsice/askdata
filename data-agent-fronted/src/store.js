@@ -10,7 +10,10 @@ export const state = reactive({
   catalogs: {},
   me: { is_reviewer: false },
   auth: { mode: "none", demoUsers: [], user: localStorage.getItem("demo-user") || "", token: localStorage.getItem("token") || "" },
+  // appearance "auto": daytime → 墨蓝 + 青灰 light, night → 石墨 + 暗金 dark; "manual": the user's own choice.
+  appearance: localStorage.getItem("appearance") || "auto",
   theme: localStorage.getItem("theme") || "dark",
+  palette: localStorage.getItem("palette") || "ink", // "ink" 墨蓝 + 青灰 | "gold" 石墨 + 暗金
   ready: false,
   bootError: "",
   busy: false, // a question is being answered / 正在回答
@@ -20,10 +23,57 @@ export const domain = computed(() => state.domains.find((d) => d.name === state.
 export const role = computed(() => domain.value?.roles.find((r) => r.name === state.roleName));
 export const catalog = computed(() => state.catalogs[state.domainName] || null);
 
-export function applyTheme(theme = state.theme) {
-  state.theme = theme;
-  localStorage.setItem("theme", theme);
-  document.documentElement.dataset.theme = theme;
+// ---------------------------------------------------------------- appearance / 外观（配色 + 深浅色）
+export const PALETTES = ["ink", "gold"];
+// Same rule as the inline script in index.html (keeps the first paint from flashing). 与 index.html 内联脚本一致。
+export const isDaytime = (d = new Date()) => d.getHours() >= 7 && d.getHours() < 19;
+
+function paint() {
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.dataset.palette = state.palette;
+}
+
+function saveManual() {
+  state.appearance = "manual";
+  localStorage.setItem("appearance", "manual");
+  localStorage.setItem("theme", state.theme);
+  localStorage.setItem("palette", state.palette);
+}
+
+// Re-evaluate the automatic appearance; a manual choice is left alone. 自动模式下按当前时间刷新。
+export function applyAppearance() {
+  if (state.appearance === "auto") {
+    const day = isDaytime();
+    state.theme = day ? "light" : "dark";
+    state.palette = day ? "ink" : "gold";
+  }
+  paint();
+}
+
+export function setAutoAppearance() {
+  state.appearance = "auto";
+  localStorage.setItem("appearance", "auto");
+  applyAppearance();
+}
+
+// Manual switches: they override the automatic mode until "auto" is chosen again. 手动切换会覆盖自动模式。
+export function applyTheme(theme) {
+  state.theme = theme === "light" ? "light" : "dark";
+  saveManual();
+  paint();
+}
+
+export function applyPalette(palette) {
+  state.palette = PALETTES.includes(palette) ? palette : "ink";
+  saveManual();
+  paint();
+}
+
+let appearanceTimer = null;
+function watchClock() {
+  if (appearanceTimer) return;
+  appearanceTimer = setInterval(applyAppearance, 60_000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyAppearance(); });
 }
 
 export function headers(extra = {}) {
@@ -99,7 +149,8 @@ export async function selectDomain(name) {
 
 export async function boot() {
   setLang(uiLang.value);
-  applyTheme();
+  applyAppearance();
+  watchClock();
   // The backend may still be starting (it introspects every domain warehouse): retry for ~60s.
   // 后端启动时需要探查各数据域，这里最多重试约 60 秒。
   for (let i = 0; i < 30; i++) {
@@ -109,6 +160,8 @@ export async function boot() {
       const c = await cfg.json();
       state.auth.mode = c.mode;
       state.auth.demoUsers = c.demo_users;
+      // First visit in demo mode: start as the first demo persona instead of an empty "signed out" page.
+      if (c.mode === "demo" && !state.auth.user && c.demo_users.length) state.auth.user = c.demo_users[0].username;
       if (c.mode === "demo" && state.auth.user && !state.auth.token) await login();
       else await loadDomains();
       state.ready = true;
