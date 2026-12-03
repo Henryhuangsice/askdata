@@ -1,0 +1,261 @@
+# 电商零售领域包 / E-commerce retail domain pack
+domain:
+  name: ecommerce
+  label: {zh: "电商零售", en: "E-commerce Retail"}
+  description:
+    zh: 电商订单数据，包含订单、客户、商品、地区与日期维度，数据范围为 2025 年第一季度。
+    en: E-commerce orders with customer, product, region and date dimensions, covering Q1 2025.
+  database: dw
+  dialect: mysql
+  sample_questions:
+    - {zh: "统计2025年第一季度各大区的成交总额", en: "What was the GMV by region in Q1 2025?"}
+    - {zh: "2025年每个月的客单价趋势", en: "Show the monthly average order value trend in 2025"}
+    - {zh: "华东地区销量最高的5个商品", en: "Top 5 products by units sold in East China"}
+    - {zh: "各会员等级的购买人数和人均消费", en: "Buyers and revenue per buyer by membership tier"}
+
+tables:
+  - name: fact_order
+    role: fact
+    label: {zh: "订单事实表", en: "Order Facts"}
+    description:
+      zh: 每行一笔订单，记录购买数量与订单金额。
+      en: One row per order with quantity and order amount.
+    time_column: date_id
+    columns:
+      - name: order_id
+        role: primary_key
+        label: {zh: "订单ID", en: "Order ID"}
+        synonyms: {zh: [订单号, 订单编号], en: [order number]}
+      - name: customer_id
+        role: foreign_key
+        references: dim_customer.customer_id
+        label: {zh: "客户ID", en: "Customer ID"}
+      - name: product_id
+        role: foreign_key
+        references: dim_product.product_id
+        label: {zh: "商品ID", en: "Product ID"}
+      - name: date_id
+        role: time
+        time_format: yyyymmdd_int
+        references: dim_date.date_id
+        label: {zh: "下单日期", en: "Order Date"}
+        description: {zh: "下单日期，整数格式 yyyyMMdd", en: "Order date as an integer yyyyMMdd"}
+        synonyms: {zh: [日期, 时间, 下单时间], en: [date, order day]}
+      - name: region_id
+        role: foreign_key
+        references: dim_region.region_id
+        label: {zh: "地区ID", en: "Region ID"}
+      - name: order_quantity
+        role: measure
+        label: {zh: "购买数量", en: "Quantity"}
+        description: {zh: "订单中商品的购买件数", en: "Number of units in the order"}
+        synonyms: {zh: [销量, 件数, 数量], en: [units, units sold, quantity sold, volume]}
+      - name: order_amount
+        role: measure
+        label: {zh: "订单金额", en: "Order Amount"}
+        description: {zh: "订单成交金额（元）", en: "Order amount in CNY"}
+        synonyms: {zh: [销售额, 成交额, 金额, 收入], en: [sales, revenue, amount, sales amount]}
+
+  - name: dim_customer
+    role: dim
+    label: {zh: "客户维度", en: "Customer"}
+    description: {zh: "下单客户的基本属性", en: "Attributes of ordering customers"}
+    columns:
+      - name: customer_id
+        role: primary_key
+        label: {zh: "客户ID", en: "Customer ID"}
+      - name: customer_name
+        role: attribute
+        sensitive: true
+        label: {zh: "客户姓名", en: "Customer Name"}
+        description: {zh: "客户真实姓名（个人信息，默认不可查询）", en: "Customer full name (PII, hidden by default)"}
+      - name: gender
+        role: dimension
+        sync_values: true
+        label: {zh: "性别", en: "Gender"}
+        synonyms: {zh: [男女], en: [sex]}
+        value_synonyms: {男: [male, man, men], 女: [female, woman, women]}
+      - name: member_level
+        role: dimension
+        sync_values: true
+        label: {zh: "会员等级", en: "Membership Tier"}
+        synonyms: {zh: [用户等级, 会员级别], en: [member level, tier, loyalty tier]}
+        value_synonyms: {青铜: [bronze], 白银: [silver], 黄金: [gold], 铂金: [platinum]}
+
+  - name: dim_product
+    role: dim
+    label: {zh: "商品维度", en: "Product"}
+    description: {zh: "商品名称、品类和品牌", en: "Product name, category and brand"}
+    columns:
+      - name: product_id
+        role: primary_key
+        label: {zh: "商品ID", en: "Product ID"}
+      - name: product_name
+        role: dimension
+        sync_values: true
+        label: {zh: "商品名称", en: "Product Name"}
+        synonyms: {zh: [商品, 产品, 产品名称], en: [product, item, SKU]}
+      - name: category
+        role: dimension
+        sync_values: true
+        label: {zh: "品类", en: "Category"}
+        synonyms: {zh: [商品类别, 分类, 类目], en: [product category, category]}
+        value_synonyms:
+          手机数码: [phones, mobile phones, digital, electronics, phones & digital]
+          家用电器: [home appliances, appliances]
+          鞋靴: [shoes, footwear]
+          服饰: [apparel, clothing, clothes, fashion]
+          食品饮料: [food, beverages, food & beverage, groceries]
+      - name: brand
+        role: dimension
+        sync_values: true
+        label: {zh: "品牌", en: "Brand"}
+        synonyms: {zh: [牌子, 品牌名称], en: [brand name, maker]}
+        value_synonyms:
+          苹果: [Apple]
+          三星: [Samsung]
+          华为: [Huawei]
+          戴森: [Dyson]
+          美的: [Midea]
+          耐克: [Nike]
+          阿迪达斯: [Adidas]
+          优衣库: [Uniqlo]
+          李维斯: [Levi's, Levis]
+          雀巢: [Nestle, Nestlé]
+          蒙牛: [Mengniu]
+
+  - name: dim_region
+    role: dim
+    label: {zh: "地区维度", en: "Region"}
+    description: {zh: "订单发生的地理区域", en: "Geography where the order was placed"}
+    columns:
+      - name: region_id
+        role: primary_key
+        label: {zh: "地区ID", en: "Region ID"}
+      - name: region_name
+        role: dimension
+        sync_values: true
+        label: {zh: "大区", en: "Region"}
+        synonyms: {zh: [地区, 区域, 片区], en: [area, sales region, zone]}
+        value_synonyms:
+          华东: [East China, east]
+          华南: [South China, south]
+          华北: [North China, north]
+          华中: [Central China, central]
+          西南: [Southwest China, southwest]
+      - name: province
+        role: dimension
+        sync_values: true
+        label: {zh: "省份", en: "Province"}
+        synonyms: {zh: [省, 省市, 城市], en: [state, province or city]}
+        value_synonyms:
+          广东省: [Guangdong]
+          浙江省: [Zhejiang]
+          四川省: [Sichuan]
+          北京市: [Beijing]
+          上海市: [Shanghai]
+          湖北省: [Hubei]
+      - name: country
+        role: dimension
+        sync_values: true
+        label: {zh: "国家", en: "Country"}
+        value_synonyms: {中国: [China]}
+
+  - name: dim_date
+    role: dim
+    label: {zh: "日期维度", en: "Calendar"}
+    description: {zh: "年、季度、月、日", en: "Year, quarter, month, day"}
+    columns:
+      - name: date_id
+        role: primary_key
+        label: {zh: "日期ID", en: "Date ID"}
+      - name: year
+        role: dimension
+        label: {zh: "年份", en: "Year"}
+      - name: quarter
+        role: dimension
+        label: {zh: "季度", en: "Quarter"}
+      - name: month
+        role: dimension
+        label: {zh: "月份", en: "Month"}
+      - name: day
+        role: dimension
+        label: {zh: "日", en: "Day"}
+
+metrics:
+  - name: gmv
+    label: {zh: "成交总额", en: "GMV"}
+    synonyms:
+      zh: [GMV, 销售总额, 销售额, 成交额, 订单总额, 营收, 收入]
+      en: [gross merchandise value, total sales, sales, revenue, order value]
+    description: {zh: "所有订单金额之和", en: "Sum of order amounts"}
+    table: fact_order
+    expression: SUM(fact_order.order_amount)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: order_count
+    label: {zh: "订单数", en: "Orders"}
+    synonyms: {zh: [订单量, 订单笔数, 单量], en: [order count, number of orders, order volume]}
+    description: {zh: "去重订单数量", en: "Distinct number of orders"}
+    table: fact_order
+    expression: COUNT(DISTINCT fact_order.order_id)
+    format: count
+
+  - name: units_sold
+    label: {zh: "销量", en: "Units Sold"}
+    synonyms: {zh: [销售件数, 购买件数, 销售数量], en: [quantity sold, sales volume, units]}
+    description: {zh: "购买商品件数之和", en: "Total units purchased"}
+    table: fact_order
+    expression: SUM(fact_order.order_quantity)
+    format: count
+
+  - name: aov
+    label: {zh: "客单价", en: "Average Order Value"}
+    synonyms: {zh: [AOV, 平均订单金额, 笔单价, 每单金额], en: [AOV, average order amount, avg order value]}
+    description:
+      zh: 成交总额 / 订单数（修正：原项目错误地关联了购买数量字段）
+      en: GMV divided by the number of orders
+    table: fact_order
+    expression: SUM(fact_order.order_amount) / NULLIF(COUNT(DISTINCT fact_order.order_id), 0)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: buyer_count
+    label: {zh: "购买人数", en: "Buyers"}
+    synonyms: {zh: [下单人数, 购买用户数, 客户数, 买家数], en: [buyer count, number of customers, unique buyers, purchasers]}
+    description: {zh: "去重下单客户数", en: "Distinct customers who placed orders"}
+    table: fact_order
+    expression: COUNT(DISTINCT fact_order.customer_id)
+    format: count
+
+  - name: revenue_per_buyer
+    label: {zh: "人均消费", en: "Revenue per Buyer"}
+    synonyms: {zh: [人均消费额, 人均成交额, ARPU], en: [ARPU, spend per customer, average spend per buyer]}
+    description: {zh: "成交总额 / 购买人数", en: "GMV divided by distinct buyers"}
+    table: fact_order
+    expression: SUM(fact_order.order_amount) / NULLIF(COUNT(DISTINCT fact_order.customer_id), 0)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: avg_unit_price
+    label: {zh: "件均价", en: "Average Unit Price"}
+    synonyms: {zh: [平均单价, 商品均价], en: [average selling price, ASP, price per unit]}
+    description: {zh: "成交总额 / 销量", en: "GMV divided by units sold"}
+    table: fact_order
+    expression: SUM(fact_order.order_amount) / NULLIF(SUM(fact_order.order_quantity), 0)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+roles:
+  - name: analyst
+    label: {zh: "数据分析师", en: "Analyst"}
+  - name: regional_manager
+    label: {zh: "大区经理（仅看本大区）", en: "Regional Manager (own region only)"}
+    attributes: [region_name]
+    row_filters:
+      - table: fact_order
+        condition: "region_id IN (SELECT region_id FROM dim_region WHERE region_name = :region_name)"
+  - name: admin
+    label: {zh: "管理员（可查看个人信息）", en: "Admin (can see PII)"}
+    allow_sensitive: true

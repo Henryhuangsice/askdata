@@ -1,0 +1,15 @@
+*.zip
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+logs/
+.env
+node_modules/
+dist/
+reports/
+.pytest_cache/
+.claude/
+data/
+data-agent/deploy/models/*
+!data-agent/deploy/models/.gitkeep

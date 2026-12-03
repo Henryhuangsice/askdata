@@ -1,0 +1,22 @@
+# Few-shot examples (retrieved by similarity; SQL is compiled from the plan, so it always matches the governed metrics)
+# 少样本示例：按相似度召回；SQL 由 plan 编译得到，保证与指标口径一致
+examples:
+  - id: ec_ex_1
+    question: {zh: "1月份各品类的销量", en: "Units sold by category in January"}
+    plan: {metrics: [units_sold], dimensions: [dim_product.category], time_range: {start: "2025-01-01", end: "2025-02-01"}}
+  - id: ec_ex_2
+    question: {zh: "2025年每月订单数趋势", en: "Monthly order count trend in 2025"}
+    plan: {metrics: [order_count], time_grain: month, time_range: {start: "2025-01-01", end: "2026-01-01"}}
+  - id: ec_ex_3
+    question: {zh: "成交总额最高的3个品牌", en: "Top 3 brands by GMV"}
+    plan: {metrics: [gmv], dimensions: [dim_product.brand], order_by: [{field: gmv, direction: desc}], limit: 3}
+  - id: ec_ex_4
+    question: {zh: "女性客户的客单价", en: "Average order value of female customers"}
+    plan: {metrics: [aov], filters: [{field: dim_customer.gender, op: "=", value: "女"}]}
+  - id: ec_ex_5
+    question: {zh: "列出3月份金额最大的5笔订单", en: "List the 5 largest orders in March"}
+    sql: |
+      SELECT o.order_id AS `订单ID`, p.product_name AS `商品名称`, o.order_amount AS `订单金额`
+      FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+      WHERE o.date_id >= 20250301 AND o.date_id < 20250401
+      ORDER BY o.order_amount DESC LIMIT 5

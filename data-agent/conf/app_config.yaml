@@ -1,0 +1,92 @@
+# 应用配置 / Application config
+# Secrets and hosts come from environment variables (see .env.example); values after the comma are defaults.
+# 敏感信息与地址从环境变量读取（见 .env.example），逗号后为默认值。
+logging:
+  file:
+    enable: true
+    level: INFO
+    path: logs
+    rotation: "10 MB"
+    retention: "7 days"
+  console:
+    enable: true
+    level: INFO
+
+# Metadata catalog DB (read/write, used by the build script) / 元数据库
+db_meta:
+  host: ${oc.env:MYSQL_HOST,localhost}
+  port: ${oc.env:MYSQL_PORT,3306}
+  user: ${oc.env:META_DB_USER,askdata}
+  password: ${oc.env:META_DB_PASSWORD,AskData.Meta.123}
+  database: meta
+
+# Warehouse connection (read-only account; database comes from each domain pack) / 数仓只读账号
+db_dw:
+  host: ${oc.env:MYSQL_HOST,localhost}
+  port: ${oc.env:MYSQL_PORT,3306}
+  user: ${oc.env:DW_DB_USER,agent_ro}
+  password: ${oc.env:DW_DB_PASSWORD,AgentRo.123}
+  database: dw
+
+qdrant:
+  host: ${oc.env:QDRANT_HOST,localhost}
+  port: ${oc.env:QDRANT_PORT,6333}
+  embedding_size: 1024
+  collection: data_agent_semantic
+
+# bge-large-zh-v1.5 works; BAAI/bge-m3 (also 1024-d) is better for cross-lingual retrieval.
+# bge-large-zh-v1.5 可用；跨语言召回推荐 BAAI/bge-m3（同为 1024 维）。
+embedding:
+  host: ${oc.env:EMBEDDING_HOST,localhost}
+  port: ${oc.env:EMBEDDING_PORT,8081}
+  model: ${oc.env:EMBEDDING_MODEL,BAAI/bge-large-zh-v1.5}
+
+es:
+  host: ${oc.env:ES_HOST,localhost}
+  port: ${oc.env:ES_PORT,9200}
+  index_name: data_agent_semantic
+
+llm:
+  model_name: ${oc.env:LLM_MODEL,gpt-5.2-codex}
+  api_key: ${oc.env:LLM_API_KEY,""}
+  base_url: ${oc.env:LLM_BASE_URL,https://api.openai-proxy.org/v1}
+  temperature: 0
+  timeout_s: 60
+  requests_per_second: ${oc.env:LLM_RPS,0}   # e.g. 1 for free tiers that return HTTP 429
+  # e.g. a small model, or a private Qwen served by vLLM / Ollama (OpenAI-compatible). 留空则用主模型
+  fast_model_name: ${oc.env:LLM_FAST_MODEL,""}
+  fast_base_url: ${oc.env:LLM_FAST_BASE_URL,""}
+  fast_api_key: ${oc.env:LLM_FAST_API_KEY,""}
+
+auth:
+  mode: ${oc.env:AUTH_MODE,none}            # none | demo | jwt
+  jwt_secret: ${oc.env:JWT_SECRET,""}
+  jwt_algorithm: HS256
+  jwt_audience: ${oc.env:JWT_AUDIENCE,""}
+  token_ttl_minutes: 480
+
+ops:
+  audit_log: logs/audit.jsonl
+  cache_ttl_s: 300
+  cache_max_entries: 512
+  review_db: data/review.db
+
+agent:
+  domains_dir: domains
+  default_domain: ecommerce
+  # hybrid = Qdrant vectors + Elasticsearch BM25 (+ lexical); lexical = in-memory only, needs no Qdrant/ES
+  retrieval_backend: ${oc.env:RETRIEVAL_BACKEND,hybrid}
+  # mysql = real warehouse; duckdb = in-process copy of the bundled datasets (no Docker needed)
+  warehouse_backend: ${oc.env:WAREHOUSE_BACKEND,mysql}
+  max_rows: 1000
+  max_correction_attempts: 2
+  query_timeout_ms: 15000
+  full_schema_column_threshold: 90
+  history_turns: 6
+  column_top_k: 15
+  metric_top_k: 6
+  value_top_k: 12
+  example_top_k: 3
+  vector_score_threshold: 0.5
+  # extra planning samples to check agreement (self-consistency); costs one LLM call each / 多次规划一致性校验
+  consistency_samples: ${oc.env:CONSISTENCY_SAMPLES,0}

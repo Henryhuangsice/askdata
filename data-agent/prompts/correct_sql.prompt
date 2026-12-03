@@ -1,0 +1,19 @@
+The SQL below failed. Fix it so that it answers the question and runs on $dialect ($db_version).
+下面的 SQL 执行失败，请修正。
+
+Question: $question
+
+Schema (only these tables and columns exist):
+$schema
+
+Governed metric definitions:
+$metrics
+
+Failed SQL:
+$sql
+
+Error:
+$error
+
+Rules: one read-only SELECT statement; only the tables/columns above; keep the governed metric expressions;
+never select sensitive columns; output the corrected SQL only, without markdown or explanations.

@@ -1,0 +1,88 @@
+# 智能问数 AskData · 完整模式依赖服务 / Infrastructure for the full-stack mode
+#
+#   cd deploy && docker compose up -d --build
+#
+# mysql          元数据库 meta + 三个数仓 dw / dw_medical / dw_finance（首次启动自动执行 ./mysql 下的初始化脚本）
+# elasticsearch  BM25 关键词检索（带 IK 中文分词）
+# qdrant         向量检索
+# embedding      向量模型服务（HuggingFace TEI）；默认首次启动时下载 BAAI/bge-large-zh-v1.5
+#                已有本地模型目录时：EMBEDDING_MODEL_DIR=/path/to/models  EMBEDDING_MODEL_ID=/models/bge-large-zh-v1.5
+#                （目录不要放在 iCloud 同步的“桌面/文稿”下；或拷进数据卷，见根目录 README）
+#                国内网络可设 HF_ENDPOINT=https://hf-mirror.com
+#                Apple Silicon 需改用 arm64 镜像：EMBEDDING_IMAGE=ghcr.io/huggingface/text-embeddings-inference:cpu-arm64-latest
+# kibana         仅调试用：docker compose --profile debug up -d
+#
+# 默认密码只用于本机演示，生产环境请通过环境变量覆盖。Default passwords are for local demos only.
+name: askdata
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: askdata-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-AskData.Root.123}
+      MYSQL_USER: askdata
+      MYSQL_PASSWORD: ${META_DB_PASSWORD:-AskData.Meta.123}
+    ports: ["3306:3306"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql:/docker-entrypoint-initdb.d:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci --max-allowed-packet=64M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-AskData.Root.123}"]
+      interval: 5s
+      retries: 60
+
+  elasticsearch:
+    build: ./elasticsearch
+    image: askdata-elasticsearch:8.19.10-ik
+    container_name: askdata-es
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    ports: ["9200:9200"]
+    volumes: [es_data:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 5s
+      retries: 60
+
+  kibana:
+    image: kibana:8.19.10
+    container_name: askdata-kibana
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports: ["5601:5601"]
+    depends_on: [elasticsearch]
+    profiles: [debug]
+
+  qdrant:
+    image: qdrant/qdrant:v1.16
+    container_name: askdata-qdrant
+    restart: unless-stopped
+    ports: ["6333:6333", "6334:6334"]
+    volumes: [qdrant_data:/qdrant/storage]
+
+  embedding:
+    # Apple Silicon (arm64): EMBEDDING_IMAGE=ghcr.io/huggingface/text-embeddings-inference:cpu-arm64-latest
+    image: ${EMBEDDING_IMAGE:-ghcr.io/huggingface/text-embeddings-inference:cpu-1.8}
+    container_name: askdata-embedding
+    restart: unless-stopped
+    ports: ["8081:80"]
+    environment:
+      MODEL_ID: ${EMBEDDING_MODEL_ID:-BAAI/bge-large-zh-v1.5}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://huggingface.co}
+      MAX_CONCURRENT_REQUESTS: "64"  # counted per input text; app/retrieval/hybrid.py stays under it
+      MAX_BATCH_TOKENS: "16384"
+    volumes:
+      - embedding_cache:/data
+      - ${EMBEDDING_MODEL_DIR:-./models}:/models:ro
+
+volumes:
+  mysql_data:
+  es_data:
+  qdrant_data:
+  embedding_cache:

@@ -1,0 +1,75 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  -webkit-font-smoothing: antialiased;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text);
+}
+
+/* 主题变量 / Theme tokens — dark is the default */
+:root, [data-theme="dark"] {
+  --bg: #17171b;
+  --sidebar: #0d0d10;
+  --surface: #1f1f24;
+  --surface-2: #26262c;
+  --hover: #2a2a31;
+  --border: #303038;
+  --border-strong: #3d3d47;
+  --text: #ececf1;
+  --text-2: #b4b4bf;
+  --muted: #8a8a96;
+  --accent: #7c8cff;
+  --accent-2: #b48cff;
+  --accent-soft: rgba(124, 140, 255, .14);
+  --accent-text: #a9b4ff;
+  --on-accent: #fff;
+  --ok: #34c3a8; --ok-soft: rgba(52, 195, 168, .14);
+  --warn: #f0b44c; --warn-soft: rgba(240, 180, 76, .13);
+  --bad: #f2686b; --bad-soft: rgba(242, 104, 107, .13);
+  --code-bg: #0f0f13; --code-text: #e3e3ea;
+  --shadow: 0 10px 40px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #f7f7f9;
+  --sidebar: #eeeef2;
+  --surface: #ffffff;
+  --surface-2: #f3f4f7;
+  --hover: #e7e8ee;
+  --border: #e3e4ea;
+  --border-strong: #d0d2db;
+  --text: #1d1d22;
+  --text-2: #44444f;
+  --muted: #6e6e7a;
+  --accent: #4f62e8;
+  --accent-2: #8b5cf6;
+  --accent-soft: #eceffe;
+  --accent-text: #3b4cc4;
+  --on-accent: #fff;
+  --ok: #0f8a73; --ok-soft: #e4f6f2;
+  --warn: #b26a00; --warn-soft: #fff4e2;
+  --bad: #c62828; --bad-soft: #fdecec;
+  --code-bg: #15161c; --code-text: #e5e7eb;
+  --shadow: 0 10px 30px rgba(20, 20, 40, .08);
+  color-scheme: light;
+}
+
+button { font: inherit; color: inherit; }
+select, input, textarea { font: inherit; color: var(--text); }
+select, input[type="text"], input:not([type]), input[type="password"], input[type="number"] {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 13px;
+}
+select:focus, input:focus { outline: none; border-color: var(--accent); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+
+/* 通用小部件 / Shared bits */
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.link { border: 0; background: none; color: var(--accent-text); cursor: pointer; padding: 0; font-size: 12.5px; }
+.link:hover { text-decoration: underline; }
+.btn-primary { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+.btn-primary:disabled { opacity: .45; cursor: default; }
+.btn-ghost { border: 1px solid var(--border); background: transparent; border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+.btn-ghost:hover { background: var(--hover); }
+.error-box { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }

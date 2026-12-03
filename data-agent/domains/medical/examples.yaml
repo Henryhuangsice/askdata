@@ -1,0 +1,20 @@
+examples:
+  - id: md_ex_1
+    question: {zh: "2024年各科室大类的出院人次", en: "Discharges by department category in 2024"}
+    plan: {metrics: [discharges], dimensions: [dim_department.department_category], time_range: {start: "2024-01-01", end: "2025-01-01"}}
+  - id: md_ex_2
+    question: {zh: "骨科每月的耗占比", en: "Monthly consumables ratio in Orthopedics"}
+    plan: {metrics: [material_ratio], time_grain: month, filters: [{field: dim_department.department_name, op: "=", value: "骨科"}]}
+  - id: md_ex_3
+    question: {zh: "平均住院日最长的3个病种", en: "Top 3 diagnoses by average length of stay"}
+    plan: {metrics: [avg_length_of_stay], dimensions: [dim_diagnosis.diagnosis_name], order_by: [{field: avg_length_of_stay, direction: desc}], limit: 3}
+  - id: md_ex_4
+    question: {zh: "各医保类型的门诊次均费用", en: "Average outpatient fee by insurance type"}
+    plan: {metrics: [avg_outpatient_fee], dimensions: [dim_patient.insurance_type]}
+  - id: md_ex_5
+    question: {zh: "2025年出院人次同比增长率", en: "Year-over-year growth of discharges in 2025"}
+    sql: |
+      SELECT SUM(CASE WHEN YEAR(discharge_date) = 2025 THEN 1 ELSE 0 END) AS `2025出院人次`,
+             SUM(CASE WHEN YEAR(discharge_date) = 2024 THEN 1 ELSE 0 END) AS `2024出院人次`,
+             SUM(CASE WHEN YEAR(discharge_date) = 2025 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN YEAR(discharge_date) = 2024 THEN 1 ELSE 0 END), 0) - 1 AS `同比增长率`
+      FROM fact_inpatient_visit WHERE discharge_date >= '2024-01-01' AND discharge_date < '2026-01-01'

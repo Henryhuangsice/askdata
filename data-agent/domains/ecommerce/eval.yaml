@@ -1,0 +1,178 @@
+# Golden evaluation set / 黄金评测集. Each question is asked in Chinese and English.
+# gold_sql is hand-written; gold_plan (optional) is checked offline against gold_sql to validate the semantic layer.
+today: "2025-04-01"
+cases:
+  - id: ec_01
+    question: {zh: "2025年第一季度各大区的成交总额", en: "GMV by region in Q1 2025"}
+    gold_sql: |
+      SELECT r.region_name, SUM(o.order_amount) FROM fact_order o JOIN dim_region r ON o.region_id = r.region_id
+      WHERE o.date_id BETWEEN 20250101 AND 20250331 GROUP BY r.region_name
+    gold_plan: {metrics: [gmv], dimensions: [dim_region.region_name], time_range: {start: "2025-01-01", end: "2025-04-01"}}
+    tags: [metric, dimension, time]
+  - id: ec_02
+    question: {zh: "每个月的客单价是多少", en: "What is the average order value for each month?"}
+    gold_sql: |
+      SELECT DATE_FORMAT(STR_TO_DATE(CAST(date_id AS CHAR), '%Y%m%d'), '%Y-%m') AS ym, SUM(order_amount) / COUNT(DISTINCT order_id) FROM fact_order GROUP BY 1
+    gold_plan: {metrics: [aov], time_grain: month}
+    tags: [metric, trend, fixed_aov]
+  - id: ec_03
+    question: {zh: "华东地区销量最高的3个商品", en: "Top 3 products by units sold in East China"}
+    gold_sql: |
+      SELECT p.product_name, SUM(o.order_quantity) AS q FROM fact_order o
+      JOIN dim_product p ON o.product_id = p.product_id JOIN dim_region r ON o.region_id = r.region_id
+      WHERE r.region_name = '华东' GROUP BY p.product_name ORDER BY q DESC LIMIT 3
+    gold_plan: {metrics: [units_sold], dimensions: [dim_product.product_name], filters: [{field: dim_region.region_name, op: "=", value: "华东"}], order_by: [{field: units_sold, direction: desc}], limit: 3}
+    order_matters: true
+    tags: [ranking, value_match, cross_lingual]
+  - id: ec_04
+    question: {zh: "各会员等级的购买人数", en: "Number of buyers by membership tier"}
+    gold_sql: |
+      SELECT c.member_level, COUNT(DISTINCT o.customer_id) FROM fact_order o JOIN dim_customer c ON o.customer_id = c.customer_id GROUP BY c.member_level
+    gold_plan: {metrics: [buyer_count], dimensions: [dim_customer.member_level]}
+    tags: [metric, dimension]
+  - id: ec_05
+    question: {zh: "苹果品牌的总销售额", en: "Total sales of Apple products"}
+    gold_sql: |
+      SELECT SUM(o.order_amount) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id WHERE p.brand = '苹果'
+    gold_plan: {metrics: [gmv], filters: [{field: dim_product.brand, op: "=", value: "苹果"}]}
+    tags: [value_match, cross_lingual]
+  - id: ec_06
+    question: {zh: "2月份家用电器品类的订单数和成交总额", en: "Orders and GMV for home appliances in February"}
+    gold_sql: |
+      SELECT COUNT(DISTINCT o.order_id), SUM(o.order_amount) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+      WHERE p.category = '家用电器' AND o.date_id BETWEEN 20250201 AND 20250228
+    gold_plan: {metrics: [order_count, gmv], filters: [{field: dim_product.category, op: "=", value: "家用电器"}], time_range: {start: "2025-02-01", end: "2025-03-01"}}
+    tags: [multi_metric, value_match, time]
+  - id: ec_07
+    question: {zh: "男性和女性客户的人均消费分别是多少", en: "Revenue per buyer for male vs female customers"}
+    gold_sql: |
+      SELECT c.gender, SUM(o.order_amount) / COUNT(DISTINCT o.customer_id) FROM fact_order o JOIN dim_customer c ON o.customer_id = c.customer_id GROUP BY c.gender
+    gold_plan: {metrics: [revenue_per_buyer], dimensions: [dim_customer.gender]}
+    tags: [metric, dimension]
+  - id: ec_08
+    question: {zh: "哪个省份的订单数最多", en: "Which province has the most orders?"}
+    gold_sql: |
+      SELECT r.province, COUNT(DISTINCT o.order_id) AS n FROM fact_order o JOIN dim_region r ON o.region_id = r.region_id
+      GROUP BY r.province ORDER BY n DESC LIMIT 1
+    gold_plan: {metrics: [order_count], dimensions: [dim_region.province], order_by: [{field: order_count, direction: desc}], limit: 1}
+    order_matters: true
+    tags: [ranking]
+  - id: ec_09
+    question: {zh: "成交总额超过5万元的品类有哪些", en: "Which categories have GMV above 50,000?"}
+    gold_sql: |
+      SELECT p.category, SUM(o.order_amount) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+      GROUP BY p.category HAVING SUM(o.order_amount) > 50000
+    gold_plan: {metrics: [gmv], dimensions: [dim_product.category], having: [{metric: gmv, op: ">", value: 50000}]}
+    tags: [having]
+  - id: ec_10
+    question: {zh: "上个月的件均价", en: "Average unit price last month"}
+    gold_sql: |
+      SELECT SUM(order_amount) / SUM(order_quantity) FROM fact_order WHERE date_id BETWEEN 20250301 AND 20250331
+    gold_plan: {metrics: [avg_unit_price], time_range: {start: "2025-03-01", end: "2025-04-01"}}
+    tags: [relative_time]
+  # ---------------- harder cases / 难例 ----------------
+  - id: ec_11
+    question: {zh: "除华东以外各大区的订单数", en: "Orders by region excluding East China"}
+    gold_sql: |
+      SELECT r.region_name, COUNT(DISTINCT o.order_id) FROM fact_order o JOIN dim_region r ON o.region_id = r.region_id
+      WHERE r.region_name <> '华东' GROUP BY r.region_name
+    gold_plan: {metrics: [order_count], dimensions: [dim_region.region_name], filters: [{field: dim_region.region_name, op: "!=", value: "华东"}]}
+    difficulty: medium
+    tags: [negation, cross_lingual]
+  - id: ec_12
+    turns: {zh: ["各品类的成交总额"], en: ["GMV by category"]}
+    question: {zh: "只看华南呢", en: "What about South China only?"}
+    gold_sql: |
+      SELECT p.category, SUM(o.order_amount) FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+      JOIN dim_region r ON o.region_id = r.region_id WHERE r.region_name = '华南' GROUP BY p.category
+    gold_plan: {metrics: [gmv], dimensions: [dim_product.category], filters: [{field: dim_region.region_name, op: "=", value: "华南"}]}
+    difficulty: hard
+    tags: [multi_turn, cross_lingual]
+  - id: ec_13
+    turns: {zh: ["2025年1月的订单数"], en: ["Number of orders in January 2025"]}
+    question: {zh: "那2月呢", en: "And February?"}
+    gold_sql: |
+      SELECT COUNT(DISTINCT order_id) FROM fact_order WHERE date_id BETWEEN 20250201 AND 20250228
+    gold_plan: {metrics: [order_count], time_range: {start: "2025-02-01", end: "2025-03-01"}}
+    difficulty: hard
+    tags: [multi_turn, relative_time]
+  - id: ec_14
+    question: {zh: "上个季度每个月的销量", en: "Units sold per month last quarter"}
+    gold_sql: |
+      SELECT DATE_FORMAT(STR_TO_DATE(CAST(date_id AS CHAR), '%Y%m%d'), '%Y-%m'), SUM(order_quantity) FROM fact_order
+      WHERE date_id BETWEEN 20250101 AND 20250331 GROUP BY 1
+    gold_plan: {metrics: [units_sold], time_grain: month, time_range: {start: "2025-01-01", end: "2025-04-01"}}
+    difficulty: medium
+    tags: [relative_time, trend]
+  - id: ec_15
+    question: {zh: "GMV按品牌排名前5", en: "top 5 brands 按 GMV"}
+    gold_sql: |
+      SELECT p.brand, SUM(o.order_amount) AS g FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+      GROUP BY p.brand ORDER BY g DESC LIMIT 5
+    gold_plan: {metrics: [gmv], dimensions: [dim_product.brand], order_by: [{field: gmv, direction: desc}], limit: 5}
+    order_matters: true
+    difficulty: medium
+    tags: [mixed_language, ranking]
+  - id: ec_16
+    question: {zh: "铂金会员的ARPU", en: "ARPU of platinum members"}
+    gold_sql: |
+      SELECT SUM(o.order_amount) / COUNT(DISTINCT o.customer_id) FROM fact_order o JOIN dim_customer c ON o.customer_id = c.customer_id
+      WHERE c.member_level = '铂金'
+    gold_plan: {metrics: [revenue_per_buyer], filters: [{field: dim_customer.member_level, op: "=", value: "铂金"}]}
+    difficulty: medium
+    tags: [abbreviation, synonym, cross_lingual]
+  - id: ec_17
+    question: {zh: "订单数不少于15单的省份", en: "Provinces with at least 15 orders"}
+    gold_sql: |
+      SELECT r.province, COUNT(DISTINCT o.order_id) FROM fact_order o JOIN dim_region r ON o.region_id = r.region_id
+      GROUP BY r.province HAVING COUNT(DISTINCT o.order_id) >= 15
+    gold_plan: {metrics: [order_count], dimensions: [dim_region.province], having: [{metric: order_count, op: ">=", value: 15}]}
+    difficulty: medium
+    tags: [having]
+  - id: ec_18
+    question: {zh: "各商品的退货率", en: "Return rate by product"}
+    expect: refuse
+    difficulty: hard
+    tags: [unanswerable]
+  - id: ec_19
+    question: {zh: "客户的年龄分布", en: "Age distribution of customers"}
+    expect: refuse
+    difficulty: hard
+    tags: [unanswerable]
+  - id: ec_20
+    question: {zh: "女性客户购买件数最多的3个品牌", en: "Top 3 brands by units bought by female customers"}
+    gold_sql: |
+      SELECT p.brand, SUM(o.order_quantity) AS q FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id
+      JOIN dim_customer c ON o.customer_id = c.customer_id WHERE c.gender = '女' GROUP BY p.brand ORDER BY q DESC LIMIT 3
+    gold_plan: {metrics: [units_sold], dimensions: [dim_product.brand], filters: [{field: dim_customer.gender, op: "=", value: "女"}], order_by: [{field: units_sold, direction: desc}], limit: 3}
+    order_matters: true
+    difficulty: medium
+    tags: [ranking, value_match]
+  - id: ec_21
+    question: {zh: "3月15日到3月31日的成交总额", en: "GMV from March 15 to March 31"}
+    gold_sql: |
+      SELECT SUM(order_amount) FROM fact_order WHERE date_id BETWEEN 20250315 AND 20250331
+    gold_plan: {metrics: [gmv], time_range: {start: "2025-03-15", end: "2025-04-01"}}
+    difficulty: medium
+    tags: [time, inclusive_end]
+  # ---------------- derived analytics / 派生分析 ----------------
+  - id: ec_22
+    question: {zh: "2025年3月各大区成交总额的环比", en: "Month-over-month GMV change by region for March 2025"}
+    gold_sql: |
+      SELECT r.region_name,
+             SUM(CASE WHEN o.date_id >= 20250301 THEN o.order_amount ELSE 0 END),
+             SUM(CASE WHEN o.date_id < 20250301 THEN o.order_amount ELSE 0 END),
+             SUM(CASE WHEN o.date_id >= 20250301 THEN o.order_amount ELSE 0 END) / SUM(CASE WHEN o.date_id < 20250301 THEN o.order_amount ELSE 0 END) - 1
+      FROM fact_order o JOIN dim_region r ON o.region_id = r.region_id
+      WHERE o.date_id BETWEEN 20250201 AND 20250331 GROUP BY r.region_name
+    gold_plan: {metrics: [gmv], dimensions: [dim_region.region_name], time_range: {start: "2025-03-01", end: "2025-04-01"}, comparison: pop}
+    difficulty: hard
+    tags: [comparison, derived]
+  - id: ec_23
+    question: {zh: "各品类成交总额占比", en: "GMV share by category"}
+    gold_sql: |
+      SELECT p.category, SUM(o.order_amount), SUM(o.order_amount) / SUM(SUM(o.order_amount)) OVER ()
+      FROM fact_order o JOIN dim_product p ON o.product_id = p.product_id GROUP BY p.category
+    gold_plan: {metrics: [gmv], dimensions: [dim_product.category], share: true}
+    difficulty: medium
+    tags: [share, derived]

@@ -1,0 +1,304 @@
+# 银行信贷领域包 / Bank lending domain pack
+# Balance metrics come from a month-end snapshot table and are semi-additive: across time the
+# compiler takes the period-end snapshot instead of summing months (期末时点口径).
+domain:
+  name: finance
+  label: {zh: "金融·银行信贷", en: "Finance · Bank Lending"}
+  description:
+    zh: "某商业银行 8 家分行的贷款合同（2023 年起）与月末贷款余额快照（2024-12 至 2026-11，合成数据），含五级分类与拨备。"
+    en: "Synthetic loan contracts (since 2023) and month-end loan balance snapshots (Dec 2024 – Nov 2026) for 8 branches of a commercial bank, with five-category classification and provisions."
+  database: dw_finance
+  dialect: mysql
+  sample_questions:
+    - {zh: "2026年每个月末的不良贷款率和拨备覆盖率", en: "Month-end NPL ratio and provision coverage in 2026"}
+    - {zh: "各分行最新的贷款余额和不良率", en: "Latest loan balance and NPL ratio by branch"}
+    - {zh: "对公贷款按行业的不良贷款余额", en: "Corporate NPL balance by industry"}
+    - {zh: "今年各产品的放款金额和加权平均利率", en: "Disbursement amount and weighted average rate by product this year"}
+
+tables:
+  - name: fact_loan_balance
+    role: fact
+    label: {zh: "贷款余额月末快照", en: "Month-end Loan Balance Snapshot"}
+    description:
+      zh: "每笔在贷贷款在每个月末的一行快照：余额、逾期天数、五级分类、拨备金额。"
+      en: "One row per outstanding loan per month end: balance, days past due, risk classification and provision."
+    synonyms: {zh: [贷款余额, 在贷, 存量贷款, 资产质量], en: [loan book, outstanding loans, loan portfolio, asset quality]}
+    time_column: snapshot_date
+    columns:
+      - name: snapshot_date
+        role: time
+        time_format: date
+        label: {zh: "快照日期(月末)", en: "Snapshot Date (month end)"}
+        synonyms: {zh: [月末, 数据日期, 日期, 时点], en: [as of date, month end, reporting date, date]}
+      - {name: loan_id, role: foreign_key, references: fact_loan_contract.loan_id, label: {zh: "贷款编号", en: "Loan ID"}}
+      - {name: customer_id, role: foreign_key, references: dim_customer.customer_id, label: {zh: "客户编号", en: "Customer ID"}}
+      - {name: branch_id, role: foreign_key, references: dim_branch.branch_id, label: {zh: "分行编号", en: "Branch ID"}}
+      - {name: product_id, role: foreign_key, references: dim_loan_product.product_id, label: {zh: "产品编号", en: "Product ID"}}
+      - name: balance
+        role: measure
+        label: {zh: "贷款余额", en: "Outstanding Balance"}
+        synonyms: {zh: [余额, 本金余额], en: [balance, principal outstanding, exposure]}
+      - name: overdue_days
+        role: dimension
+        label: {zh: "逾期天数", en: "Days Past Due"}
+        synonyms: {zh: [逾期, 逾期时间], en: [DPD, past due days, delinquency days]}
+      - name: risk_class
+        role: dimension
+        sync_values: true
+        label: {zh: "五级分类", en: "Risk Classification"}
+        synonyms: {zh: [风险分类, 贷款分类, 资产分类], en: [loan classification, five-category classification, risk grade]}
+        value_synonyms:
+          正常: [pass, normal, performing]
+          关注: [special mention, watch]
+          次级: [substandard]
+          可疑: [doubtful]
+          损失: [loss]
+      - {name: risk_class_en, role: dimension, sync_values: true, label: {zh: "五级分类(英文)", en: "Risk Classification (EN)"}}
+      - name: provision_amount
+        role: measure
+        label: {zh: "贷款损失准备", en: "Loan Loss Provision"}
+        synonyms: {zh: [拨备, 减值准备, 拨备金额], en: [provision, allowance, loan loss reserve]}
+
+  - name: fact_loan_contract
+    role: fact
+    label: {zh: "贷款合同（放款）", en: "Loan Contracts (Disbursements)"}
+    description:
+      zh: "每行一笔贷款合同，记录放款日期、合同金额、期限和执行利率。"
+      en: "One row per loan contract with disbursement date, contract amount, term and interest rate."
+    synonyms: {zh: [放款, 发放, 投放, 新增贷款], en: [disbursement, origination, new loans, lending]}
+    time_column: disburse_date
+    columns:
+      - {name: loan_id, role: primary_key, label: {zh: "贷款编号", en: "Loan ID"}}
+      - {name: customer_id, role: foreign_key, references: dim_customer.customer_id, label: {zh: "客户编号", en: "Customer ID"}}
+      - {name: branch_id, role: foreign_key, references: dim_branch.branch_id, label: {zh: "分行编号", en: "Branch ID"}}
+      - {name: product_id, role: foreign_key, references: dim_loan_product.product_id, label: {zh: "产品编号", en: "Product ID"}}
+      - name: disburse_date
+        role: time
+        time_format: date
+        label: {zh: "放款日期", en: "Disbursement Date"}
+        synonyms: {zh: [发放日期, 日期], en: [origination date, date]}
+      - {name: maturity_date, role: attribute, time_format: date, label: {zh: "到期日", en: "Maturity Date"}}
+      - name: contract_amount
+        role: measure
+        label: {zh: "合同金额", en: "Contract Amount"}
+        synonyms: {zh: [放款金额, 发放金额, 贷款金额], en: [loan amount, principal, disbursed amount]}
+      - name: term_months
+        role: dimension
+        label: {zh: "期限(月)", en: "Term (months)"}
+        synonyms: {zh: [贷款期限, 期限], en: [tenor, maturity term]}
+      - name: interest_rate
+        role: measure
+        label: {zh: "执行利率", en: "Interest Rate"}
+        synonyms: {zh: [利率, 年利率], en: [rate, APR, coupon]}
+
+  - name: dim_branch
+    role: dim
+    label: {zh: "分行", en: "Branch"}
+    columns:
+      - {name: branch_id, role: primary_key, label: {zh: "分行编号", en: "Branch ID"}}
+      - name: branch_name
+        role: dimension
+        sync_values: true
+        label: {zh: "分行名称", en: "Branch"}
+        synonyms: {zh: [分行, 机构, 网点], en: [branch name, office]}
+      - {name: branch_name_en, role: dimension, sync_values: true, label: {zh: "分行英文名", en: "Branch (EN)"}}
+      - {name: city, role: dimension, sync_values: true, label: {zh: "城市", en: "City"}}
+      - {name: city_en, role: dimension, sync_values: true, label: {zh: "城市(英文)", en: "City (EN)"}}
+      - name: region
+        role: dimension
+        sync_values: true
+        label: {zh: "区域", en: "Region"}
+        synonyms: {zh: [大区, 地区], en: [area, geography]}
+      - {name: region_en, role: dimension, sync_values: true, label: {zh: "区域(英文)", en: "Region (EN)"}}
+
+  - name: dim_loan_product
+    role: dim
+    label: {zh: "贷款产品", en: "Loan Product"}
+    columns:
+      - {name: product_id, role: primary_key, label: {zh: "产品编号", en: "Product ID"}}
+      - name: product_name
+        role: dimension
+        sync_values: true
+        label: {zh: "产品名称", en: "Product"}
+        synonyms: {zh: [贷款产品, 贷款品种, 产品], en: [loan product, loan type, product name]}
+        value_synonyms:
+          个人住房贷款: [房贷, 按揭, mortgage, home loan]
+          个人消费贷款: [消费贷, consumer loan]
+          信用卡分期: [信用卡, credit card, card installment]
+          个人经营贷款: [经营贷, business loan]
+          流动资金贷款: [流贷, working capital]
+          固定资产贷款: [固贷, fixed asset loan, project loan]
+      - {name: product_name_en, role: dimension, sync_values: true, label: {zh: "产品英文名", en: "Product (EN)"}}
+      - name: product_category
+        role: dimension
+        sync_values: true
+        label: {zh: "业务条线", en: "Business Line"}
+        synonyms: {zh: [产品大类, 零售对公, 条线], en: [segment, product category, retail or corporate]}
+        value_synonyms: {个人贷款: [零售贷款, retail, retail loans, personal loans], 对公贷款: [公司贷款, corporate, corporate loans, wholesale]}
+      - {name: product_category_en, role: dimension, sync_values: true, label: {zh: "业务条线(英文)", en: "Business Line (EN)"}}
+
+  - name: dim_customer
+    role: dim
+    label: {zh: "客户", en: "Customer"}
+    description: {zh: "借款人类型、行业与内部评级（客户名称为敏感信息）", en: "Borrower type, industry and internal rating (name is sensitive)"}
+    columns:
+      - {name: customer_id, role: primary_key, label: {zh: "客户编号", en: "Customer ID"}}
+      - name: customer_name
+        role: attribute
+        sensitive: true
+        label: {zh: "客户名称", en: "Customer Name"}
+      - name: customer_type
+        role: dimension
+        sync_values: true
+        label: {zh: "客户类型", en: "Customer Type"}
+        synonyms: {zh: [个人还是对公], en: [borrower type]}
+        value_synonyms: {个人: [individual, retail customer, person], 对公: [corporate, company, enterprise]}
+      - {name: customer_type_en, role: dimension, sync_values: true, label: {zh: "客户类型(英文)", en: "Customer Type (EN)"}}
+      - name: industry
+        role: dimension
+        sync_values: true
+        label: {zh: "所属行业", en: "Industry"}
+        synonyms: {zh: [行业, 行业投向], en: [sector, industry sector]}
+        value_synonyms:
+          房地产业: [房地产, real estate, property]
+          建筑业: [建筑, construction]
+          制造业: [制造, manufacturing]
+          批发和零售业: [批发零售, wholesale, retail trade]
+          信息技术服务业: [IT, 信息技术, technology]
+          交通运输业: [交通运输, transportation, logistics]
+      - {name: industry_en, role: dimension, sync_values: true, label: {zh: "所属行业(英文)", en: "Industry (EN)"}}
+      - name: credit_rating
+        role: dimension
+        sync_values: true
+        label: {zh: "内部评级", en: "Credit Rating"}
+        synonyms: {zh: [信用评级, 评级], en: [rating, internal rating]}
+
+metrics:
+  - name: loan_balance
+    label: {zh: "贷款余额", en: "Loan Balance"}
+    synonyms: {zh: [各项贷款余额, 贷款规模, 在贷余额], en: [outstanding loans, total loans, loan book size, gross loans]}
+    description: {zh: "期末时点贷款余额之和", en: "Sum of outstanding balances at period end"}
+    table: fact_loan_balance
+    expression: SUM(fact_loan_balance.balance)
+    additivity: semi_additive_last
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: npl_balance
+    label: {zh: "不良贷款余额", en: "NPL Balance"}
+    synonyms: {zh: [不良余额, 不良贷款], en: [non-performing loans, NPL, bad loans]}
+    description: {zh: "次级+可疑+损失类贷款余额", en: "Balance classified substandard, doubtful or loss"}
+    table: fact_loan_balance
+    expression: SUM(CASE WHEN fact_loan_balance.risk_class IN ('次级', '可疑', '损失') THEN fact_loan_balance.balance ELSE 0 END)
+    additivity: semi_additive_last
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: npl_ratio
+    label: {zh: "不良贷款率", en: "NPL Ratio"}
+    synonyms: {zh: [不良率], en: [non-performing loan ratio, NPL rate, bad loan ratio]}
+    description: {zh: "不良贷款余额 / 贷款余额（期末）", en: "NPL balance / total loan balance at period end"}
+    table: fact_loan_balance
+    expression: >-
+      SUM(CASE WHEN fact_loan_balance.risk_class IN ('次级', '可疑', '损失') THEN fact_loan_balance.balance ELSE 0 END)
+      / NULLIF(SUM(fact_loan_balance.balance), 0)
+    additivity: semi_additive_last
+    format: percent
+
+  - name: special_mention_ratio
+    label: {zh: "关注类贷款占比", en: "Special Mention Ratio"}
+    synonyms: {zh: [关注率, 关注类占比], en: [watch list ratio, special mention loans ratio]}
+    table: fact_loan_balance
+    expression: SUM(CASE WHEN fact_loan_balance.risk_class = '关注' THEN fact_loan_balance.balance ELSE 0 END) / NULLIF(SUM(fact_loan_balance.balance), 0)
+    additivity: semi_additive_last
+    format: percent
+
+  - name: provision_coverage_ratio
+    label: {zh: "拨备覆盖率", en: "Provision Coverage Ratio"}
+    synonyms: {zh: [拨备覆盖], en: [coverage ratio, NPL coverage, loan loss coverage]}
+    description: {zh: "贷款损失准备 / 不良贷款余额", en: "Loan loss provisions / NPL balance"}
+    table: fact_loan_balance
+    expression: >-
+      SUM(fact_loan_balance.provision_amount)
+      / NULLIF(SUM(CASE WHEN fact_loan_balance.risk_class IN ('次级', '可疑', '损失') THEN fact_loan_balance.balance ELSE 0 END), 0)
+    additivity: semi_additive_last
+    format: percent
+
+  - name: provision_ratio
+    label: {zh: "贷款拨备率", en: "Loan Provision Ratio"}
+    synonyms: {zh: [拨贷比], en: [allowance to loans, provision to loan ratio]}
+    description: {zh: "贷款损失准备 / 贷款余额", en: "Loan loss provisions / total loans"}
+    table: fact_loan_balance
+    expression: SUM(fact_loan_balance.provision_amount) / NULLIF(SUM(fact_loan_balance.balance), 0)
+    additivity: semi_additive_last
+    format: percent
+
+  - name: overdue_ratio
+    label: {zh: "逾期贷款率", en: "Past-due Loan Ratio"}
+    synonyms: {zh: [逾期率], en: [delinquency rate, past due ratio, overdue ratio]}
+    description: {zh: "逾期1天以上贷款余额 / 贷款余额", en: "Balance 1+ days past due / total balance"}
+    table: fact_loan_balance
+    expression: SUM(CASE WHEN fact_loan_balance.overdue_days > 0 THEN fact_loan_balance.balance ELSE 0 END) / NULLIF(SUM(fact_loan_balance.balance), 0)
+    additivity: semi_additive_last
+    format: percent
+
+  - name: overdue_90_ratio
+    label: {zh: "逾期90天以上贷款占比", en: "90+ Days Past Due Ratio"}
+    synonyms: {zh: [逾期90天以上占比, 严重逾期率], en: [90 DPD ratio, seriously delinquent ratio]}
+    table: fact_loan_balance
+    expression: SUM(CASE WHEN fact_loan_balance.overdue_days > 90 THEN fact_loan_balance.balance ELSE 0 END) / NULLIF(SUM(fact_loan_balance.balance), 0)
+    additivity: semi_additive_last
+    format: percent
+
+  - name: outstanding_loan_count
+    label: {zh: "在贷笔数", en: "Outstanding Loans"}
+    synonyms: {zh: [贷款笔数, 存量贷款笔数], en: [number of loans outstanding, loan count]}
+    table: fact_loan_balance
+    expression: COUNT(DISTINCT fact_loan_balance.loan_id)
+    additivity: semi_additive_last
+    format: count
+
+  - name: disbursement_amount
+    label: {zh: "放款金额", en: "Disbursement Amount"}
+    synonyms: {zh: [发放金额, 投放金额, 新增投放, 新发放贷款, 放了多少贷款], en: [new lending, originations, disbursed amount, loans granted, disbursed, amount lent, disbursement]}
+    description: {zh: "期间内新发放贷款的合同金额之和", en: "Sum of contract amounts disbursed in the period"}
+    table: fact_loan_contract
+    expression: SUM(fact_loan_contract.contract_amount)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: disbursement_count
+    label: {zh: "放款笔数", en: "Loans Disbursed"}
+    synonyms: {zh: [发放笔数, 新增笔数], en: [number of disbursements, new loan count]}
+    table: fact_loan_contract
+    expression: COUNT(fact_loan_contract.loan_id)
+    format: count
+
+  - name: weighted_avg_rate
+    label: {zh: "加权平均利率", en: "Weighted Average Interest Rate"}
+    synonyms: {zh: [平均利率, 新发放贷款加权平均利率], en: [average rate, weighted rate, average lending rate]}
+    description: {zh: "按合同金额加权的执行利率", en: "Interest rate weighted by contract amount"}
+    table: fact_loan_contract
+    expression: SUM(fact_loan_contract.contract_amount * fact_loan_contract.interest_rate) / NULLIF(SUM(fact_loan_contract.contract_amount), 0)
+    format: percent
+
+roles:
+  - name: head_office
+    label: {zh: "总行风险/经营分析", en: "Head Office Analyst"}
+  - name: branch_manager
+    label: {zh: "分行行长（仅看本分行）", en: "Branch Manager (own branch only)"}
+    attributes: [branch_id]
+    row_filters:
+      - {table: fact_loan_balance, condition: "branch_id = :branch_id"}
+      - {table: fact_loan_contract, condition: "branch_id = :branch_id"}
+  - name: risk_officer
+    label: {zh: "风险经理（可查看客户名称）", en: "Risk Officer (can see customer names)"}
+    allow_sensitive: true
+
+# 回答置信度阈值（金融领域更严格：答错代价高于不答）/ stricter confidence thresholds: a wrong number costs more than none
+confidence:
+  high: 0.80
+  medium: 0.60
+  # 每题额外独立规划 2 次，理解不一致则降为待确认/转人工（评测：高置信回答 100% 正确，耗时约 +57%）
+  # 2 extra planning samples; disagreement lowers confidence (eval: high-confidence answers 100% correct, ~+57% latency)
+  consistency_samples: 2

@@ -1,0 +1,21 @@
+examples:
+  - id: fi_ex_1
+    question: {zh: "2025年末各业务条线的贷款余额", en: "Loan balance by business line at the end of 2025"}
+    plan: {metrics: [loan_balance], dimensions: [dim_loan_product.product_category], time_range: {start: "2025-01-01", end: "2026-01-01"}}
+  - id: fi_ex_2
+    question: {zh: "近6个月每月末的逾期贷款率", en: "Month-end past-due ratio over the last 6 months"}
+    plan: {metrics: [overdue_ratio], time_grain: month, time_range: {start: "2026-06-01", end: "2026-12-01"}}
+  - id: fi_ex_3
+    question: {zh: "最新的不良贷款余额最高的3个分行", en: "Top 3 branches by latest NPL balance"}
+    plan: {metrics: [npl_balance], dimensions: [dim_branch.branch_name], order_by: [{field: npl_balance, direction: desc}], limit: 3}
+  - id: fi_ex_4
+    question: {zh: "2026年每季度房贷的放款金额", en: "Quarterly mortgage disbursements in 2026"}
+    plan: {metrics: [disbursement_amount], time_grain: quarter, time_range: {start: "2026-01-01", end: "2027-01-01"}, filters: [{field: dim_loan_product.product_name, op: "=", value: "个人住房贷款"}]}
+  - id: fi_ex_5
+    question: {zh: "最新一期贷款余额较上年末的增长率", en: "Growth of the latest loan balance versus last year end"}
+    sql: |
+      SELECT SUM(CASE WHEN snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) THEN balance ELSE 0 END) AS `最新余额`,
+             SUM(CASE WHEN snapshot_date = '2025-12-31' THEN balance ELSE 0 END) AS `上年末余额`,
+             SUM(CASE WHEN snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) THEN balance ELSE 0 END)
+               / NULLIF(SUM(CASE WHEN snapshot_date = '2025-12-31' THEN balance ELSE 0 END), 0) - 1 AS `增长率`
+      FROM fact_loan_balance

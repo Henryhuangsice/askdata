@@ -1,0 +1,200 @@
+today: "2026-12-03"
+cases:
+  - id: fi_01
+    question: {zh: "2026年每个月末的不良贷款率", en: "Month-end NPL ratio for each month of 2026"}
+    gold_sql: |
+      SELECT snapshot_date, SUM(CASE WHEN risk_class IN ('次级','可疑','损失') THEN balance ELSE 0 END) / SUM(balance)
+      FROM fact_loan_balance WHERE snapshot_date >= '2026-01-01' AND snapshot_date < '2027-01-01' GROUP BY snapshot_date
+    gold_plan: {metrics: [npl_ratio], time_grain: month, time_range: {start: "2026-01-01", end: "2027-01-01"}}
+    tags: [snapshot, ratio, trend]
+  - id: fi_02
+    question: {zh: "各分行最新的贷款余额和不良率", en: "Latest loan balance and NPL ratio by branch"}
+    gold_sql: |
+      SELECT b.branch_name, SUM(l.balance), SUM(CASE WHEN l.risk_class IN ('次级','可疑','损失') THEN l.balance ELSE 0 END) / SUM(l.balance)
+      FROM fact_loan_balance l JOIN dim_branch b ON l.branch_id = b.branch_id
+      WHERE l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) GROUP BY b.branch_name
+    gold_plan: {metrics: [loan_balance, npl_ratio], dimensions: [dim_branch.branch_name]}
+    tags: [snapshot, multi_metric, semi_additive_trap]
+  - id: fi_03
+    question: {zh: "2025年末对公贷款按行业的不良贷款余额", en: "Corporate NPL balance by industry at the end of 2025"}
+    gold_sql: |
+      SELECT c.industry, SUM(CASE WHEN l.risk_class IN ('次级','可疑','损失') THEN l.balance ELSE 0 END)
+      FROM fact_loan_balance l JOIN dim_customer c ON l.customer_id = c.customer_id
+      WHERE l.snapshot_date = '2025-12-31' AND c.customer_type = '对公' GROUP BY c.industry
+    gold_plan: {metrics: [npl_balance], dimensions: [dim_customer.industry], time_range: {start: "2025-01-01", end: "2026-01-01"}, filters: [{field: dim_customer.customer_type, op: "=", value: "对公"}]}
+    tags: [snapshot, value_match, cross_lingual]
+  - id: fi_04
+    question: {zh: "今年各产品的放款金额和加权平均利率", en: "Disbursement amount and weighted average interest rate by product this year"}
+    gold_sql: |
+      SELECT p.product_name, SUM(c.contract_amount), SUM(c.contract_amount * c.interest_rate) / SUM(c.contract_amount)
+      FROM fact_loan_contract c JOIN dim_loan_product p ON c.product_id = p.product_id
+      WHERE c.disburse_date >= '2026-01-01' AND c.disburse_date < '2027-01-01' GROUP BY p.product_name
+    gold_plan: {metrics: [disbursement_amount, weighted_avg_rate], dimensions: [dim_loan_product.product_name], time_range: {start: "2026-01-01", end: "2027-01-01"}}
+    tags: [flow_metric, weighted_average]
+  - id: fi_05
+    question: {zh: "最新的拨备覆盖率是多少", en: "What is the latest provision coverage ratio?"}
+    gold_sql: |
+      SELECT SUM(provision_amount) / SUM(CASE WHEN risk_class IN ('次级','可疑','损失') THEN balance ELSE 0 END)
+      FROM fact_loan_balance WHERE snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance)
+    gold_plan: {metrics: [provision_coverage_ratio]}
+    tags: [snapshot, ratio]
+  - id: fi_06
+    question: {zh: "2025年每季度末的贷款余额", en: "Loan balance at the end of each quarter in 2025"}
+    gold_sql: |
+      SELECT snapshot_date, SUM(balance) FROM fact_loan_balance
+      WHERE snapshot_date IN ('2025-03-31', '2025-06-30', '2025-09-30', '2025-12-31') GROUP BY snapshot_date
+    gold_plan: {metrics: [loan_balance], time_grain: quarter, time_range: {start: "2025-01-01", end: "2026-01-01"}}
+    tags: [snapshot, semi_additive_trap, trend]
+  - id: fi_07
+    question: {zh: "房地产业客户最新的贷款余额", en: "Latest loan balance to real estate customers"}
+    gold_sql: |
+      SELECT SUM(l.balance) FROM fact_loan_balance l JOIN dim_customer c ON l.customer_id = c.customer_id
+      WHERE c.industry = '房地产业' AND l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance)
+    gold_plan: {metrics: [loan_balance], filters: [{field: dim_customer.industry, op: "=", value: "房地产业"}]}
+    tags: [snapshot, synonym, cross_lingual]
+  - id: fi_08
+    question: {zh: "2025年各区域的放款笔数", en: "Number of loans disbursed by region in 2025"}
+    gold_sql: |
+      SELECT b.region, COUNT(*) FROM fact_loan_contract c JOIN dim_branch b ON c.branch_id = b.branch_id
+      WHERE c.disburse_date >= '2025-01-01' AND c.disburse_date < '2026-01-01' GROUP BY b.region
+    gold_plan: {metrics: [disbursement_count], dimensions: [dim_branch.region], time_range: {start: "2025-01-01", end: "2026-01-01"}}
+    tags: [flow_metric, dimension]
+  - id: fi_09
+    question: {zh: "最新各内部评级的逾期90天以上贷款占比", en: "Latest 90+ days past due ratio by credit rating"}
+    gold_sql: |
+      SELECT c.credit_rating, SUM(CASE WHEN l.overdue_days > 90 THEN l.balance ELSE 0 END) / SUM(l.balance)
+      FROM fact_loan_balance l JOIN dim_customer c ON l.customer_id = c.customer_id
+      WHERE l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) GROUP BY c.credit_rating
+    gold_plan: {metrics: [overdue_90_ratio], dimensions: [dim_customer.credit_rating]}
+    tags: [snapshot, ratio]
+  - id: fi_10
+    question: {zh: "信用卡分期最新的关注类贷款占比", en: "Latest special mention ratio for credit card installments"}
+    gold_sql: |
+      SELECT SUM(CASE WHEN l.risk_class = '关注' THEN l.balance ELSE 0 END) / SUM(l.balance) FROM fact_loan_balance l
+      WHERE l.product_id = 'LP03' AND l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance)
+    gold_plan: {metrics: [special_mention_ratio], filters: [{field: dim_loan_product.product_name, op: "=", value: "信用卡分期"}]}
+    tags: [snapshot, value_match]
+  # ---------------- harder cases / 难例 ----------------
+  - id: fi_11
+    question: {zh: "除个人住房贷款外，最新各产品的不良率", en: "Latest NPL ratio by product, excluding residential mortgages"}
+    gold_sql: |
+      SELECT p.product_name, SUM(CASE WHEN l.risk_class IN ('次级','可疑','损失') THEN l.balance ELSE 0 END) / SUM(l.balance)
+      FROM fact_loan_balance l JOIN dim_loan_product p ON l.product_id = p.product_id
+      WHERE p.product_name <> '个人住房贷款' AND l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) GROUP BY p.product_name
+    gold_plan: {metrics: [npl_ratio], dimensions: [dim_loan_product.product_name], filters: [{field: dim_loan_product.product_name, op: "!=", value: "个人住房贷款"}]}
+    difficulty: hard
+    tags: [negation, snapshot, synonym]
+  - id: fi_12
+    turns: {zh: ["最新的不良贷款率"], en: ["What is the latest NPL ratio?"]}
+    question: {zh: "按区域拆分", en: "Split it by region"}
+    gold_sql: |
+      SELECT b.region, SUM(CASE WHEN l.risk_class IN ('次级','可疑','损失') THEN l.balance ELSE 0 END) / SUM(l.balance)
+      FROM fact_loan_balance l JOIN dim_branch b ON l.branch_id = b.branch_id
+      WHERE l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) GROUP BY b.region
+    gold_plan: {metrics: [npl_ratio], dimensions: [dim_branch.region]}
+    difficulty: hard
+    tags: [multi_turn, snapshot]
+  - id: fi_13
+    turns: {zh: ["2025年的放款金额"], en: ["Disbursement amount in 2025"]}
+    question: {zh: "那今年呢", en: "And this year?"}
+    gold_sql: |
+      SELECT SUM(contract_amount) FROM fact_loan_contract WHERE disburse_date >= '2026-01-01' AND disburse_date < '2027-01-01'
+    gold_plan: {metrics: [disbursement_amount], time_range: {start: "2026-01-01", end: "2027-01-01"}}
+    difficulty: hard
+    tags: [multi_turn, relative_time]
+  - id: fi_14
+    question: {zh: "上个月末的贷款余额", en: "Loan balance at the end of last month"}
+    gold_sql: |
+      SELECT SUM(balance) FROM fact_loan_balance WHERE snapshot_date = '2026-11-30'
+    gold_plan: {metrics: [loan_balance], time_range: {start: "2026-11-01", end: "2026-12-01"}}
+    difficulty: medium
+    tags: [relative_time, snapshot]
+  - id: fi_15
+    question: {zh: "房贷的逾期率", en: "Delinquency rate of home loans"}
+    gold_sql: |
+      SELECT SUM(CASE WHEN overdue_days > 0 THEN balance ELSE 0 END) / SUM(balance) FROM fact_loan_balance
+      WHERE product_id = 'LP01' AND snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance)
+    gold_plan: {metrics: [overdue_ratio], filters: [{field: dim_loan_product.product_name, op: "=", value: "个人住房贷款"}]}
+    difficulty: medium
+    tags: [colloquial, synonym, snapshot, cross_lingual]
+  - id: fi_16
+    question: {zh: "BB和B级客户最新的不良贷款余额", en: "Latest NPL balance of BB and B rated customers"}
+    gold_sql: |
+      SELECT SUM(CASE WHEN l.risk_class IN ('次级','可疑','损失') THEN l.balance ELSE 0 END) FROM fact_loan_balance l
+      JOIN dim_customer c ON l.customer_id = c.customer_id
+      WHERE c.credit_rating IN ('BB', 'B') AND l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance)
+    gold_plan: {metrics: [npl_balance], filters: [{field: dim_customer.credit_rating, op: in, value: ["BB", "B"]}]}
+    difficulty: medium
+    tags: [in_filter, snapshot]
+  - id: fi_17
+    question: {zh: "2026年放款金额超过3亿元的分行", en: "Branches that disbursed more than 300 million CNY in 2026"}
+    gold_sql: |
+      SELECT b.branch_name, SUM(c.contract_amount) FROM fact_loan_contract c JOIN dim_branch b ON c.branch_id = b.branch_id
+      WHERE c.disburse_date >= '2026-01-01' AND c.disburse_date < '2027-01-01' GROUP BY b.branch_name HAVING SUM(c.contract_amount) > 300000000
+    gold_plan: {metrics: [disbursement_amount], dimensions: [dim_branch.branch_name], time_range: {start: "2026-01-01", end: "2027-01-01"}, having: [{metric: disbursement_amount, op: ">", value: 300000000}]}
+    difficulty: hard
+    tags: [having, unit_conversion]
+  - id: fi_18
+    question: {zh: "各分行的存款余额", en: "Deposit balance by branch"}
+    expect: refuse
+    difficulty: hard
+    tags: [unanswerable]
+  - id: fi_19
+    question: {zh: "各客户经理的放款业绩", en: "Disbursements by relationship manager"}
+    expect: refuse
+    difficulty: hard
+    tags: [unanswerable]
+  - id: fi_20
+    question: {zh: "2025年全年的贷款余额", en: "Loan balance for the full year 2025"}
+    gold_sql: |
+      SELECT SUM(balance) FROM fact_loan_balance WHERE snapshot_date = '2025-12-31'
+    gold_plan: {metrics: [loan_balance], time_range: {start: "2025-01-01", end: "2026-01-01"}}
+    difficulty: hard
+    tags: [snapshot, semi_additive_trap]
+  - id: fi_21
+    question: {zh: "华东区域最新的拨备覆盖率", en: "Latest provision coverage ratio in East China"}
+    gold_sql: |
+      SELECT SUM(l.provision_amount) / SUM(CASE WHEN l.risk_class IN ('次级','可疑','损失') THEN l.balance ELSE 0 END)
+      FROM fact_loan_balance l JOIN dim_branch b ON l.branch_id = b.branch_id
+      WHERE b.region = '华东' AND l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance)
+    gold_plan: {metrics: [provision_coverage_ratio], filters: [{field: dim_branch.region, op: "=", value: "华东"}]}
+    difficulty: medium
+    tags: [snapshot, cross_lingual]
+  - id: fi_22
+    question: {zh: "2026年每月新发放贷款的加权平均利率", en: "Monthly weighted average rate of new loans in 2026"}
+    gold_sql: |
+      SELECT DATE_FORMAT(disburse_date, '%Y-%m'), SUM(contract_amount * interest_rate) / SUM(contract_amount) FROM fact_loan_contract
+      WHERE disburse_date >= '2026-01-01' AND disburse_date < '2027-01-01' GROUP BY 1
+    gold_plan: {metrics: [weighted_avg_rate], time_grain: month, time_range: {start: "2026-01-01", end: "2027-01-01"}}
+    difficulty: medium
+    tags: [weighted_average, trend]
+  # ---------------- derived analytics / 派生分析 ----------------
+  - id: fi_23
+    question: {zh: "2026年每季度末不良率与去年同期对比", en: "Quarter-end NPL ratio in 2026 versus the same quarter last year"}
+    gold_sql: |
+      WITH q AS (SELECT snapshot_date AS s, SUM(CASE WHEN risk_class IN ('次级','可疑','损失') THEN balance ELSE 0 END) / SUM(balance) AS r
+                 FROM fact_loan_balance WHERE snapshot_date IN ('2025-03-31','2025-06-30','2025-09-30','2025-12-31','2026-03-31','2026-06-30','2026-09-30','2026-11-30')
+                 GROUP BY snapshot_date)
+      SELECT c.s, c.r, p.r, c.r - p.r FROM q c JOIN q p ON YEAR(p.s) = YEAR(c.s) - 1 AND QUARTER(p.s) = QUARTER(c.s) WHERE YEAR(c.s) = 2026
+    gold_plan: {metrics: [npl_ratio], time_grain: quarter, time_range: {start: "2026-01-01", end: "2027-01-01"}, comparison: yoy}
+    difficulty: hard
+    tags: [comparison, snapshot, derived]
+  - id: fi_24
+    question: {zh: "最新各产品贷款余额占比", en: "Latest loan balance share by product"}
+    gold_sql: |
+      SELECT p.product_name, SUM(l.balance), SUM(l.balance) / SUM(SUM(l.balance)) OVER () FROM fact_loan_balance l
+      JOIN dim_loan_product p ON l.product_id = p.product_id
+      WHERE l.snapshot_date = (SELECT MAX(snapshot_date) FROM fact_loan_balance) GROUP BY p.product_name
+    gold_plan: {metrics: [loan_balance], dimensions: [dim_loan_product.product_name], share: true}
+    difficulty: medium
+    tags: [share, snapshot, derived]
+  - id: fi_25
+    question: {zh: "2026年各分行的放款金额和期末贷款余额", en: "2026 disbursements and period-end loan balance by branch"}
+    gold_sql: |
+      SELECT b.branch_name,
+             (SELECT SUM(c.contract_amount) FROM fact_loan_contract c WHERE c.branch_id = b.branch_id AND c.disburse_date >= '2026-01-01' AND c.disburse_date < '2027-01-01'),
+             (SELECT SUM(l.balance) FROM fact_loan_balance l WHERE l.branch_id = b.branch_id AND l.snapshot_date = '2026-11-30')
+      FROM dim_branch b
+    gold_plan: {metrics: [disbursement_amount, loan_balance], dimensions: [dim_branch.branch_name], time_range: {start: "2026-01-01", end: "2027-01-01"}}
+    difficulty: hard
+    tags: [drill_across, multi_fact, snapshot]

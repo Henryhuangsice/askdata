@@ -1,0 +1,32 @@
+# Demo personas for AUTH_MODE=demo (no passwords; never enable demo mode in production).
+# 演示用身份（无密码，生产环境禁止开启 demo 模式）。data_access 与 JWT 的同名声明格式一致。
+users:
+  - username: analyst
+    name: {zh: "总部分析师", en: "HQ Analyst"}
+    data_access:
+      ecommerce: {role: analyst}
+      medical: {role: hospital_admin}
+      finance: {role: head_office}
+  - username: east_manager
+    name: {zh: "华东大区经理", en: "East China Manager"}
+    data_access:
+      ecommerce: {role: regional_manager, attributes: {region_name: "华东"}}
+  - username: cardiology_director
+    name: {zh: "心血管内科主任", en: "Head of Cardiology"}
+    data_access:
+      medical: {role: department_director, attributes: {department_id: "D01"}}
+  - username: nanjing_president
+    name: {zh: "南京分行行长", en: "Nanjing Branch President"}
+    data_access:
+      finance: {role: branch_manager, attributes: {branch_id: "B03"}}
+  - username: risk_officer
+    name: {zh: "风险经理", en: "Risk Officer"}
+    data_access:
+      finance: {role: risk_officer}
+  - username: data_steward
+    name: {zh: "数据分析师（审核）", en: "Data Steward (reviewer)"}
+    reviewer: true
+    data_access:
+      ecommerce: {role: admin}
+      medical: {role: hospital_admin}
+      finance: {role: head_office}

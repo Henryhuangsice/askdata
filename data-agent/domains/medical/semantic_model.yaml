@@ -1,0 +1,383 @@
+# 医院运营领域包 / Hospital operations domain pack
+# Indicators follow common hospital performance definitions (e.g. 三级公立医院绩效考核):
+# discharges are counted on discharge date (出院口径); ratios are computed as ratio of sums.
+domain:
+  name: medical
+  label: {zh: "医疗·医院运营", en: "Healthcare · Hospital Operations"}
+  description:
+    zh: "某三甲医院 2024-01 至 2026-11 的住院出院与门急诊数据（合成数据），含科室、医生、患者、ICD-10 诊断维度。"
+    en: "Synthetic inpatient discharges and outpatient/emergency visits of a tertiary hospital, Jan 2024 – Nov 2026, with department, doctor, patient and ICD-10 diagnosis dimensions."
+  database: dw_medical
+  dialect: mysql
+  sample_questions:
+    - {zh: "2025年各科室的出院人次和平均住院日", en: "Discharges and average length of stay by department in 2025"}
+    - {zh: "近三年住院药占比按年变化趋势", en: "Yearly trend of the inpatient drug cost ratio"}
+    - {zh: "心力衰竭患者的30天再入院率按季度变化", en: "Quarterly 30-day readmission rate for heart failure"}
+    - {zh: "今年门诊次均费用最高的5个科室", en: "Top 5 departments by average outpatient fee this year"}
+
+tables:
+  - name: fact_inpatient_visit
+    role: fact
+    label: {zh: "住院就诊事实表", en: "Inpatient Episodes"}
+    description:
+      zh: "每行一次住院（以出院记账），含住院天数、费用构成、离院方式、30天再入院标志。"
+      en: "One row per inpatient episode (counted at discharge) with length of stay, cost breakdown, discharge status and 30-day readmission flag."
+    synonyms: {zh: [住院, 出院, 住院病人], en: [inpatient, admission, hospitalization, discharge]}
+    time_column: discharge_date
+    columns:
+      - {name: visit_id, role: primary_key, label: {zh: "住院号", en: "Inpatient Visit ID"}}
+      - {name: patient_id, role: foreign_key, references: dim_patient.patient_id, label: {zh: "患者ID", en: "Patient ID"}}
+      - {name: department_id, role: foreign_key, references: dim_department.department_id, label: {zh: "科室ID", en: "Department ID"}}
+      - {name: doctor_id, role: foreign_key, references: dim_doctor.doctor_id, label: {zh: "主治医生ID", en: "Attending Doctor ID"}}
+      - {name: diagnosis_code, role: foreign_key, references: dim_diagnosis.diagnosis_code, label: {zh: "主诊断编码", en: "Primary Diagnosis Code"}}
+      - name: admission_date
+        role: attribute
+        time_format: date
+        label: {zh: "入院日期", en: "Admission Date"}
+        synonyms: {zh: [入院时间], en: [admit date]}
+      - name: discharge_date
+        role: time
+        time_format: date
+        label: {zh: "出院日期", en: "Discharge Date"}
+        synonyms: {zh: [出院时间, 日期], en: [discharge day, date]}
+      - name: length_of_stay
+        role: measure
+        label: {zh: "住院天数", en: "Length of Stay"}
+        synonyms: {zh: [住院日, 床日], en: [LOS, bed days, days in hospital]}
+      - name: age_at_admission
+        role: dimension
+        label: {zh: "入院年龄", en: "Age at Admission"}
+        synonyms: {zh: [年龄, 患者年龄], en: [age, patient age]}
+      - name: surgery_flag
+        role: dimension
+        label: {zh: "是否手术", en: "Surgery Flag"}
+        description: {zh: "1=住院期间做过手术，0=未手术", en: "1 = had surgery during the stay, 0 = no surgery"}
+        synonyms: {zh: [手术, 手术患者], en: [surgical, operation, surgery]}
+      - name: total_cost
+        role: measure
+        label: {zh: "住院总费用", en: "Total Inpatient Cost"}
+        synonyms: {zh: [住院费用, 总费用, 医疗费用], en: [total cost, hospitalization cost, medical expenses]}
+      - name: drug_cost
+        role: measure
+        label: {zh: "药品费用", en: "Drug Cost"}
+        synonyms: {zh: [药费], en: [medication cost, pharmacy cost]}
+      - name: material_cost
+        role: measure
+        label: {zh: "耗材费用", en: "Medical Consumables Cost"}
+        synonyms: {zh: [耗材费, 卫生材料费], en: [consumables cost, supplies cost]}
+      - name: discharge_status
+        role: dimension
+        sync_values: true
+        label: {zh: "离院方式", en: "Discharge Status"}
+        synonyms: {zh: [转归, 出院情况, 治疗结果], en: [outcome, discharge outcome]}
+      - name: discharge_status_en
+        role: dimension
+        sync_values: true
+        label: {zh: "离院方式(英文)", en: "Discharge Status (EN)"}
+      - name: readmitted_30d
+        role: dimension
+        label: {zh: "30天内再入院", en: "Readmitted within 30 Days"}
+        description: {zh: "1=出院后30天内非计划再入院", en: "1 = unplanned readmission within 30 days of discharge"}
+        synonyms: {zh: [再入院, 重返], en: [readmission, readmitted]}
+
+  - name: fact_outpatient_visit
+    role: fact
+    label: {zh: "门急诊就诊事实表", en: "Outpatient & Emergency Visits"}
+    description:
+      zh: "每行一次门诊或急诊就诊，含就诊费用和药品费用。"
+      en: "One row per outpatient or emergency visit with fees and drug fees."
+    synonyms: {zh: [门诊, 急诊, 门急诊, 看病], en: [outpatient, clinic visit, emergency visit, OPD]}
+    time_column: visit_date
+    columns:
+      - {name: visit_id, role: primary_key, label: {zh: "门诊流水号", en: "Outpatient Visit ID"}}
+      - {name: patient_id, role: foreign_key, references: dim_patient.patient_id, label: {zh: "患者ID", en: "Patient ID"}}
+      - {name: department_id, role: foreign_key, references: dim_department.department_id, label: {zh: "科室ID", en: "Department ID"}}
+      - {name: doctor_id, role: foreign_key, references: dim_doctor.doctor_id, label: {zh: "接诊医生ID", en: "Doctor ID"}}
+      - {name: diagnosis_code, role: foreign_key, references: dim_diagnosis.diagnosis_code, label: {zh: "诊断编码", en: "Diagnosis Code"}}
+      - name: visit_date
+        role: time
+        time_format: date
+        label: {zh: "就诊日期", en: "Visit Date"}
+        synonyms: {zh: [日期, 就诊时间], en: [date, visit day]}
+      - name: is_emergency
+        role: dimension
+        label: {zh: "是否急诊", en: "Emergency Flag"}
+        description: {zh: "1=急诊，0=普通门诊", en: "1 = emergency visit, 0 = regular outpatient"}
+        synonyms: {zh: [急诊], en: [emergency, ER]}
+      - name: total_fee
+        role: measure
+        label: {zh: "门诊费用", en: "Outpatient Fee"}
+        synonyms: {zh: [就诊费用, 挂号看病费用], en: [visit fee, outpatient charge]}
+      - name: drug_fee
+        role: measure
+        label: {zh: "门诊药费", en: "Outpatient Drug Fee"}
+        synonyms: {zh: [门诊药品费], en: [outpatient medication fee]}
+
+  - name: dim_department
+    role: dim
+    label: {zh: "科室", en: "Department"}
+    description: {zh: "临床科室及其所属大类、编制床位数", en: "Clinical departments, their category and staffed beds"}
+    columns:
+      - {name: department_id, role: primary_key, label: {zh: "科室ID", en: "Department ID"}}
+      - name: department_name
+        role: dimension
+        sync_values: true
+        label: {zh: "科室名称", en: "Department"}
+        synonyms: {zh: [科室, 科别], en: [department name, ward, specialty]}
+      - name: department_name_en
+        role: dimension
+        sync_values: true
+        label: {zh: "科室英文名", en: "Department (EN)"}
+      - name: department_category
+        role: dimension
+        sync_values: true
+        label: {zh: "科室大类", en: "Department Category"}
+        synonyms: {zh: [内外科, 科室类别], en: [service line, department type]}
+        value_synonyms:
+          内科: [内科系统, internal medicine, medical departments, medical]
+          外科: [外科系统, surgical, surgery, surgical departments]
+          妇产科: [obstetrics, gynecology, OB/GYN]
+          儿科: [pediatric, pediatrics, children]
+          急诊: [emergency, ER]
+      - {name: department_category_en, role: dimension, sync_values: true, label: {zh: "科室大类(英文)", en: "Department Category (EN)"}}
+      - name: bed_count
+        role: attribute
+        label: {zh: "编制床位数", en: "Staffed Beds"}
+        synonyms: {zh: [床位数, 床位], en: [beds, bed count]}
+
+  - name: dim_diagnosis
+    role: dim
+    label: {zh: "诊断（ICD-10）", en: "Diagnosis (ICD-10)"}
+    description: {zh: "ICD-10 疾病编码、名称与章节", en: "ICD-10 codes, names and chapters"}
+    columns:
+      - name: diagnosis_code
+        role: primary_key
+        sync_values: true
+        label: {zh: "ICD-10编码", en: "ICD-10 Code"}
+        synonyms: {zh: [诊断编码, 疾病编码], en: [ICD code, diagnosis code]}
+      - name: diagnosis_name
+        role: dimension
+        sync_values: true
+        label: {zh: "诊断名称", en: "Diagnosis"}
+        synonyms: {zh: [疾病, 病种, 诊断], en: [disease, condition, diagnosis name]}
+        value_synonyms:
+          急性心肌梗死: [心梗, AMI, heart attack, STEMI]
+          心力衰竭: [心衰, HF, CHF, heart failure]
+          原发性高血压: [高血压, hypertension, high blood pressure]
+          慢性阻塞性肺疾病: [慢阻肺, COPD]
+          脑梗死: [脑梗, 中风, stroke, ischemic stroke]
+          2型糖尿病: [糖尿病, diabetes, T2DM]
+          股骨骨折: [髋部骨折, hip fracture, femur fracture]
+          支气管和肺恶性肿瘤: [肺癌, lung cancer]
+          胃恶性肿瘤: [胃癌, gastric cancer, stomach cancer]
+          单胎顺产: [顺产, 分娩, delivery, childbirth, normal birth]
+          急性上呼吸道感染: [感冒, 上感, URI, common cold]
+          急性阑尾炎: [阑尾炎, appendicitis]
+          胆石症: [胆结石, gallstones]
+      - name: diagnosis_name_en
+        role: dimension
+        sync_values: true
+        label: {zh: "诊断英文名", en: "Diagnosis (EN)"}
+      - name: icd_chapter
+        role: dimension
+        sync_values: true
+        label: {zh: "ICD章节", en: "ICD Chapter"}
+        synonyms: {zh: [疾病大类, 系统疾病], en: [disease category, chapter]}
+      - {name: icd_chapter_en, role: dimension, sync_values: true, label: {zh: "ICD章节(英文)", en: "ICD Chapter (EN)"}}
+
+  - name: dim_doctor
+    role: dim
+    label: {zh: "医生", en: "Doctor"}
+    description: {zh: "医生职称与所属科室", en: "Doctor title and department"}
+    columns:
+      - {name: doctor_id, role: primary_key, label: {zh: "医生ID", en: "Doctor ID"}}
+      - name: doctor_name
+        role: attribute
+        sensitive: true
+        label: {zh: "医生姓名", en: "Doctor Name"}
+      - name: title
+        role: dimension
+        sync_values: true
+        label: {zh: "职称", en: "Title"}
+        synonyms: {zh: [医生职称, 级别], en: [rank, physician title]}
+      - {name: title_en, role: dimension, sync_values: true, label: {zh: "职称(英文)", en: "Title (EN)"}}
+      - {name: department_id, role: foreign_key, references: dim_department.department_id, label: {zh: "所属科室ID", en: "Department ID"}}
+
+  - name: dim_patient
+    role: dim
+    label: {zh: "患者", en: "Patient"}
+    description: {zh: "患者人口学属性与医保类型（姓名为敏感信息）", en: "Patient demographics and insurance (name is sensitive)"}
+    columns:
+      - {name: patient_id, role: primary_key, label: {zh: "患者ID", en: "Patient ID"}}
+      - name: patient_name
+        role: attribute
+        sensitive: true
+        label: {zh: "患者姓名", en: "Patient Name"}
+      - name: gender
+        role: dimension
+        sync_values: true
+        label: {zh: "性别", en: "Gender"}
+        value_synonyms: {男: [male, man, men], 女: [female, woman, women]}
+      - {name: gender_en, role: dimension, sync_values: true, label: {zh: "性别(英文)", en: "Gender (EN)"}}
+      - name: birth_year
+        role: attribute
+        label: {zh: "出生年份", en: "Birth Year"}
+      - name: insurance_type
+        role: dimension
+        sync_values: true
+        label: {zh: "医保类型", en: "Insurance Type"}
+        synonyms: {zh: [医保, 付费方式, 支付方式], en: [payer, insurance, payment type]}
+        value_synonyms:
+          城镇职工医保: [职工医保, employee insurance, UEBMI]
+          城乡居民医保: [居民医保, resident insurance, URRBMI]
+          自费: [self-pay, out of pocket, uninsured]
+          商业保险: [commercial insurance, private insurance]
+      - {name: insurance_type_en, role: dimension, sync_values: true, label: {zh: "医保类型(英文)", en: "Insurance Type (EN)"}}
+      - name: city
+        role: dimension
+        sync_values: true
+        label: {zh: "居住城市", en: "City"}
+        synonyms: {zh: [城市, 地区], en: [residence, location]}
+      - {name: city_en, role: dimension, sync_values: true, label: {zh: "居住城市(英文)", en: "City (EN)"}}
+
+metrics:
+  - name: discharges
+    label: {zh: "出院人次", en: "Discharges"}
+    synonyms: {zh: [出院人数, 住院人次, 住院量, 出院量], en: [inpatient discharges, number of discharges, inpatient volume, admissions]}
+    description: {zh: "按出院日期统计的出院人次", en: "Number of inpatient episodes discharged in the period"}
+    table: fact_inpatient_visit
+    expression: COUNT(fact_inpatient_visit.visit_id)
+    format: count
+    unit: {zh: "人次", en: "episodes"}
+
+  - name: avg_length_of_stay
+    label: {zh: "平均住院日", en: "Average Length of Stay"}
+    synonyms: {zh: [平均住院天数, 平均住院时长, 平均住几天, 住几天, 住院几天, 住多久, 住院多久],
+               en: [ALOS, average LOS, mean length of stay, how long, stay in hospital, days in hospital, average stay]}
+    description: {zh: "出院者占用总床日数 / 出院人次", en: "Total bed days of discharged patients / discharges"}
+    table: fact_inpatient_visit
+    expression: SUM(fact_inpatient_visit.length_of_stay) / NULLIF(COUNT(fact_inpatient_visit.visit_id), 0)
+    format: days
+    unit: {zh: "天", en: "days"}
+
+  - name: avg_inpatient_cost
+    label: {zh: "次均住院费用", en: "Average Cost per Inpatient Episode"}
+    synonyms: {zh: [人均住院费用, 住院次均费用, 次均费用], en: [cost per case, average inpatient cost, cost per discharge]}
+    description: {zh: "住院总费用 / 出院人次", en: "Total inpatient cost / discharges"}
+    table: fact_inpatient_visit
+    expression: SUM(fact_inpatient_visit.total_cost) / NULLIF(COUNT(fact_inpatient_visit.visit_id), 0)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: inpatient_revenue
+    label: {zh: "住院医疗收入", en: "Inpatient Revenue"}
+    synonyms: {zh: [住院收入, 住院总费用], en: [inpatient income, inpatient charges]}
+    table: fact_inpatient_visit
+    expression: SUM(fact_inpatient_visit.total_cost)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: inpatient_drug_ratio
+    label: {zh: "住院药占比", en: "Inpatient Drug Cost Ratio"}
+    synonyms: {zh: [药占比, 药品收入占比], en: [drug ratio, drug proportion, pharmacy share]}
+    description: {zh: "药品费用 / 住院总费用", en: "Drug cost / total inpatient cost"}
+    table: fact_inpatient_visit
+    expression: SUM(fact_inpatient_visit.drug_cost) / NULLIF(SUM(fact_inpatient_visit.total_cost), 0)
+    format: percent
+
+  - name: material_ratio
+    label: {zh: "耗占比", en: "Consumables Cost Ratio"}
+    synonyms: {zh: [耗材占比, 卫生材料占比], en: [consumables ratio, supplies ratio]}
+    description: {zh: "耗材费用 / 住院总费用", en: "Consumables cost / total inpatient cost"}
+    table: fact_inpatient_visit
+    expression: SUM(fact_inpatient_visit.material_cost) / NULLIF(SUM(fact_inpatient_visit.total_cost), 0)
+    format: percent
+
+  - name: readmission_rate_30d
+    label: {zh: "30天再入院率", en: "30-Day Readmission Rate"}
+    synonyms: {zh: [再入院率, 非计划再入院率], en: [readmission rate, 30 day readmission]}
+    description:
+      zh: "存活出院者中30天内再入院人次 / 存活出院人次（分母剔除死亡病例）"
+      en: "Readmissions within 30 days / discharges alive (deaths excluded from the denominator)"
+    table: fact_inpatient_visit
+    expression: >-
+      SUM(CASE WHEN fact_inpatient_visit.discharge_status <> '死亡' AND fact_inpatient_visit.readmitted_30d = 1 THEN 1 ELSE 0 END)
+      / NULLIF(SUM(CASE WHEN fact_inpatient_visit.discharge_status <> '死亡' THEN 1 ELSE 0 END), 0)
+    format: percent
+
+  - name: inpatient_mortality_rate
+    label: {zh: "住院死亡率", en: "Inpatient Mortality Rate"}
+    synonyms: {zh: [死亡率, 病死率], en: [mortality, death rate, case fatality rate]}
+    description: {zh: "死亡出院人次 / 出院人次", en: "Deaths / discharges"}
+    table: fact_inpatient_visit
+    expression: SUM(CASE WHEN fact_inpatient_visit.discharge_status = '死亡' THEN 1 ELSE 0 END) / NULLIF(COUNT(fact_inpatient_visit.visit_id), 0)
+    format: percent
+
+  - name: surgery_rate
+    label: {zh: "手术率", en: "Surgery Rate"}
+    synonyms: {zh: [出院患者手术占比, 手术占比], en: [surgical rate, share of surgical patients]}
+    description: {zh: "手术出院人次 / 出院人次", en: "Discharges with surgery / discharges"}
+    table: fact_inpatient_visit
+    expression: SUM(fact_inpatient_visit.surgery_flag) / NULLIF(COUNT(fact_inpatient_visit.visit_id), 0)
+    format: percent
+
+  - name: outpatient_visits
+    label: {zh: "门急诊人次", en: "Outpatient & Emergency Visits"}
+    synonyms: {zh: [门诊量, 门诊人次, 就诊人次, 门急诊量, 就诊量], en: [outpatient visits, clinic visits, visit volume, OPD visits, outpatient and emergency visits, visits]}
+    table: fact_outpatient_visit
+    expression: COUNT(fact_outpatient_visit.visit_id)
+    format: count
+    unit: {zh: "人次", en: "visits"}
+
+  - name: emergency_visits
+    label: {zh: "急诊人次", en: "Emergency Visits"}
+    synonyms: {zh: [急诊量, 急诊人数], en: [ER visits, emergency volume]}
+    table: fact_outpatient_visit
+    expression: SUM(fact_outpatient_visit.is_emergency)
+    format: count
+    unit: {zh: "人次", en: "visits"}
+
+  - name: avg_outpatient_fee
+    label: {zh: "门诊次均费用", en: "Average Outpatient Fee"}
+    synonyms: {zh: [次均门诊费用, 门诊人均费用], en: [fee per visit, average fee per outpatient visit]}
+    description: {zh: "门急诊总费用 / 门急诊人次", en: "Total outpatient fees / visits"}
+    table: fact_outpatient_visit
+    expression: SUM(fact_outpatient_visit.total_fee) / NULLIF(COUNT(fact_outpatient_visit.visit_id), 0)
+    format: currency
+    unit: {zh: "元", en: "CNY"}
+
+  - name: outpatient_drug_ratio
+    label: {zh: "门诊药占比", en: "Outpatient Drug Fee Ratio"}
+    synonyms: {zh: [门诊药品占比], en: [outpatient drug ratio]}
+    table: fact_outpatient_visit
+    expression: SUM(fact_outpatient_visit.drug_fee) / NULLIF(SUM(fact_outpatient_visit.total_fee), 0)
+    format: percent
+
+roles:
+  - name: hospital_admin
+    label: {zh: "院办/运营管理", en: "Hospital Operations"}
+  - name: department_director
+    label: {zh: "科室主任（仅看本科室）", en: "Department Director (own department only)"}
+    attributes: [department_id]
+    row_filters:
+      - {table: fact_inpatient_visit, condition: "department_id = :department_id"}
+      - {table: fact_outpatient_visit, condition: "department_id = :department_id"}
+  - name: medical_records
+    label: {zh: "病案室（可查看个人信息）", en: "Medical Records (can see PII)"}
+    allow_sensitive: true
+
+# 小样本抑制：分组人次少于 10 的行对非授权角色打码（参考统计发布的小单元格抑制规则，CMS 常用阈值为 11）
+# Small-cell suppression: grouped rows with fewer than 10 episodes are masked for non-privileged roles.
+privacy:
+  min_group_size: 10
+  size_metrics:
+    fact_inpatient_visit: discharges
+    fact_outpatient_visit: outpatient_visits
+
+# 回答置信度阈值（医疗领域更严格：答错代价高于不答）/ stricter confidence thresholds: a wrong number costs more than none
+confidence:
+  high: 0.80
+  medium: 0.60
+  # 每题额外独立规划 2 次，理解不一致则降为待确认/转人工（评测：高置信回答 100% 正确，耗时约 +57%）
+  # 2 extra planning samples; disagreement lowers confidence (eval: high-confidence answers 100% correct, ~+57% latency)
+  consistency_samples: 2
