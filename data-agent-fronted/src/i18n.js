@@ -218,7 +218,7 @@ export function cardKind(q) {
   if (/为什么|原因|归因|驱动|why|driver|cause/.test(s)) return "card_why";
   if (/同比|环比|对比|相比|yoy|year over year|compare|vs\b/.test(s)) return "card_compare";
   if (/前\s*\d|排名|排行|最高|最多|top|highest|rank/.test(s)) return "card_rank";
-  if (/趋势|变化|走势|按年|按季度|每月|按月|每周|按周|每天|按天|走势|trend|monthly|weekly|daily|by month|over time/.test(s)) return "card_trend";
+  if (/趋势|变化|走势|按年|按季度|每月|每个月|月末|按月|每周|按周|每天|按天|trend|monthly|weekly|daily|by month|each month|month-end|over time/.test(s)) return "card_trend";
   if (/占比|份额|share|proportion/.test(s)) return "card_share";
   return "card_ask";
 }

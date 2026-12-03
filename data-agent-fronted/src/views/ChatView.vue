@@ -6,7 +6,7 @@
         <button v-for="d in state.domains" :key="d.name" class="dtab" :class="{ on: d.name === state.domainName }"
                 role="tab" :aria-selected="d.name === state.domainName" :title="pick(d.description)" @click="changeDomain(d.name)">
           <svg viewBox="0 0 24 24" v-html="ICONS[d.name] || ICONS.default"></svg>
-          <span>{{ pick(d.label) }}</span>
+          <span class="dlabel">{{ pick(d.label) }}</span>
           <span v-if="!d.ready" class="dwarn">!</span>
         </button>
       </nav>
@@ -105,7 +105,12 @@ const liveStep = computed(() => {
 
 // Bind the view to the conversation in the URL. 按网址加载会话。
 watch(() => route.params.id, async (id) => {
-  if (!id) { conv.value = null; return; }
+  if (!id) {  // new chat: start the home page at the top, not at the old thread's scroll position
+    conv.value = null;
+    await nextTick();
+    if (scroller.value) scroller.value.scrollTop = 0;
+    return;
+  }
   if (conv.value?.id === id) return;
   const c = getConversation(id);
   if (!c) { router.replace("/"); return; }

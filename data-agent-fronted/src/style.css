@@ -97,3 +97,10 @@ select:focus, input:focus { outline: none; border-color: var(--accent); }
 .btn-ghost { border: 1px solid var(--border); background: transparent; border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
 .btn-ghost:hover { background: var(--hover); }
 .error-box { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+
+/* English domain names are long: on narrower screens only the active domain tab keeps its label
+   (the others show their icon, with the description as a tooltip). Global on purpose: a scoped
+   :global(html[lang]) selector would compile to "html[lang]" alone and hide the whole page. */
+@media (max-width: 1440px) {
+  html[lang="en"] .dtab:not(.on) .dlabel { display: none; }
+}
